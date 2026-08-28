@@ -24,7 +24,7 @@ client_groq = OpenAI(
 )
 client_openai = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-MODEL_TEXTE = "llama-3.3-70b-versatile"  # via Groq, gratuit
+MODEL_TEXTE = "openai/gpt-oss-120b"  # via Groq, gratuit
 MODEL_TRANSCRIPTION = "whisper-large-v3"  # via Groq, gratuit
 MODEL_VISION = "gpt-4o-mini"  # via OpenAI (Groq ne fait pas d'analyse d'image fiable)
 MODEL_IMAGE = "gpt-image-1"  # via OpenAI (Groq ne génère pas d'images)

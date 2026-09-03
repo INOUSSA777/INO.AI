@@ -16,14 +16,25 @@ import os
 
 from openai import OpenAI
 
-# Le client lit automatiquement la variable d'environnement associée.
-# Ne jamais écrire une clé en dur dans le code.
-client_groq = OpenAI(
-    api_key=os.getenv("GROQ_API_KEY"),
-    base_url="https://api.groq.com/openai/v1",
-)
-client_openai = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+def get_client_groq():
+    api_key = os.getenv("GROQ_API_KEY")
 
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY est absente ou vide.")
+
+    return OpenAI(
+        api_key=api_key,
+        base_url="https://api.groq.com/openai/v1",
+    )
+
+
+def get_client_openai():
+    api_key = os.getenv("OPENAI_API_KEY")
+
+    if not api_key:
+        raise RuntimeError("OPENAI_API_KEY est absente ou vide.")
+
+    return OpenAI(api_key=api_key)
 MODEL_TEXTE = "openai/gpt-oss-120b"  # via Groq, gratuit
 MODEL_TRANSCRIPTION = "whisper-large-v3"  # via Groq, gratuit
 MODEL_VISION = "gpt-4o-mini"  # via OpenAI (Groq ne fait pas d'analyse d'image fiable)
@@ -123,7 +134,7 @@ def chat_response(question: str, historique=None, langue: str = "fr", structuree
         messages.extend(historique)
     messages.append({"role": "user", "content": question})
 
-    reponse = client_groq.chat.completions.create(
+    reponse = get_client_groq().chat.completions.create(
         model=MODEL_TEXTE,
         messages=messages,
         temperature=0.7,
@@ -137,7 +148,7 @@ def generer_image(prompt: str) -> bytes:
     Génère une image à partir d'une description texte et renvoie
     les octets bruts de l'image (PNG).
     """
-    reponse = client_openai.images.generate(
+    reponse = get_client_openai().images.generate(
         model=MODEL_IMAGE,
         prompt=prompt,
         size="1024x1024",
@@ -154,7 +165,7 @@ def analyser_image(image_bytes: bytes, question: str = "Décris cette image en d
     """
     image_b64 = base64.b64encode(image_bytes).decode("utf-8")
 
-    reponse = client_openai.chat.completions.create(
+    reponse = get_client_openai().chat.completions.create(
         model=MODEL_VISION,
         messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
@@ -183,7 +194,7 @@ def transcrire_audio(audio_bytes: bytes, nom_fichier: str = "audio.webm") -> str
     fichier_audio = io.BytesIO(audio_bytes)
     fichier_audio.name = nom_fichier  # l'API a besoin d'un nom avec extension
 
-    transcription = client_groq.audio.transcriptions.create(
+    transcription = get_client_groq().audio.transcriptions.create(
         model=MODEL_TRANSCRIPTION,
         file=fichier_audio,
     )

@@ -33,6 +33,7 @@
       <span class="craie-point"></span>
       <h1>INO<span class="point-final">-Education</span></h1>
     </div>
+
     <p class="sous-titre" data-i18n="sousTitre">L'intelligence artificielle pour améliorer ton apprentissage</p>
 
     <div class="recherche-globale">
@@ -124,7 +125,8 @@
       <button id="btn-effacer" class="bouton-fantome" data-i18n="btnEffacer">Effacer la session</button>
 
       <div class="statut" id="statut-api">
-        <span class="pastille"></span> <span id="statut-texte" data-i18n="statutVerification">Vérification…</span>
+        <span class="pastille"></span>
+        <span id="statut-texte" data-i18n="statutVerification">Vérification…</span>
       </div>
     </div>
   </aside>
@@ -144,7 +146,7 @@
       </select>
     </div>
 
-    <!-- ===== Mode Assistant IA (chat libre) ===== -->
+    <!-- Barre de conversation -->
     <div id="fil-conversation" class="fil-conversation">
       <div class="message message-ia">
         <div class="bulle" id="message-accueil" data-i18n-html="messageAccueil">
@@ -159,28 +161,35 @@
       <button id="retirer-image">✕</button>
     </div>
 
+    <!-- Barre de saisie corrigée : sans microphone -->
     <form id="formulaire-saisie" class="barre-saisie">
       <label class="bouton-icone" id="label-fichier" title="Joindre une image" data-i18n-title="titreJoindre">
         <input type="file" id="entree-fichier" accept="image/*" hidden>
         📎
       </label>
-      <button type="button" id="bouton-micro" class="bouton-icone" title="Parler" data-i18n-title="titreParler">🎙️</button>
-      <input type="text" id="entree-texte" placeholder="Écris ta question ici…" data-i18n-placeholder="placeholderTexte" autocomplete="off">
-      <button type="submit" class="bouton-envoyer" data-i18n="btnEnvoyer">Envoyer</button>
+
+      <input
+        type="text"
+        id="entree-texte"
+        placeholder="Écris ta question ici…"
+        data-i18n-placeholder="placeholderTexte"
+        autocomplete="off"
+      >
+
+      <button type="submit" class="bouton-envoyer" data-i18n="btnEnvoyer">
+        Envoyer
+      </button>
     </form>
 
     <!-- ===== Mode Étudier avec moi : parcours guidé en étapes ===== -->
     <div class="ecran-dedie ecran-etude-avancee" id="ecran-etude" hidden>
 
-      <!-- Étape 1 : choisir son niveau -->
       <div class="etude-etape-niveau" id="etude-etape-niveau">
         <h2 data-i18n="etudeTitre">Étudier avec moi</h2>
         <p class="guide-desc">Choisis ton niveau</p>
         <div class="grille-niveaux-etude" id="grille-niveaux-etude"></div>
       </div>
 
-      <!-- Étape 2 : choisir une technique d'apprentissage -->
-      <!-- Étape 1.5 : choisir sa classe précise (sauf Maternelle) -->
       <div class="etude-etape-classe" id="etude-etape-classe" hidden>
         <div class="etude-classe-nav-boutons">
           <button type="button" class="bouton-etape-nav" id="btn-retour-classe-niveau">← Changer de niveau</button>
@@ -219,6 +228,7 @@
             <datalist id="liste-matieres"></datalist>
             <div class="puces-matieres" id="puces-matieres-etude" hidden></div>
           </div>
+
           <div class="etude-champ">
             <label>Sujet précis</label>
             <input type="text" id="etude-sujet-v2" placeholder="Ex : les fractions, la dérivation…">
@@ -276,7 +286,6 @@
             </div>
           </div>
 
-          <!-- Fiches de révision (répétition espacée) -->
           <div id="panneau-fiches" hidden>
             <p class="guide-desc">Fiches à réviser aujourd'hui pour cette matière.</p>
             <div id="liste-fiches" class="liste-ressources"></div>
@@ -291,13 +300,11 @@
             <div id="techniques-memorisation-resultat"></div>
           </div>
 
-          <!-- Suivi de maîtrise par chapitre -->
           <div id="panneau-maitrise" hidden>
             <p class="guide-desc">Basé sur tes vrais résultats aux quiz et exercices — un sujet jamais testé apparaît "non testé", pas noté au hasard.</p>
             <div id="liste-maitrise" class="liste-ressources"></div>
           </div>
 
-          <!-- Planning de révision -->
           <div id="panneau-planning" hidden>
             <div class="etude-champ" style="max-width:320px;">
               <label>Date du contrôle</label>
@@ -318,7 +325,6 @@
         </div>
       </div>
 
-      <!-- ===== Écran dédié Maternelle : jeux éducatifs ===== -->
       <div class="etude-etape-maternelle" id="etude-etape-maternelle" hidden>
         <button type="button" class="bouton-etape-nav" id="btn-retour-niveau-maternelle">← Changer de niveau</button>
 
@@ -367,10 +373,9 @@
       </div>
     </div>
 
-    <!-- ===== Mode Prépa Concours : écran dédié ===== -->
+    <!-- ===== Mode Prépa Concours ===== -->
     <div class="ecran-dedie ecran-concours" id="ecran-concours" hidden>
 
-      <!-- Étape 1 : choix du niveau d'études -->
       <div class="concours-vue-niveau" id="concours-vue-niveau">
         <h2 data-i18n="concoursTitre">Préparation concours</h2>
         <p class="guide-desc">Choisissez d'abord votre niveau d'études</p>
@@ -432,7 +437,6 @@
         <div class="concours-resultat" id="concours-resultat" hidden></div>
       </div>
 
-      <!-- ===== Page dédiée à UN concours précis ===== -->
       <div class="concours-vue-detail" id="concours-vue-detail" hidden>
         <button type="button" class="bouton-etape-nav" id="btn-retour-concours">← Retour à tous les concours</button>
 
@@ -479,7 +483,7 @@
 
     </div>
 
-    <!-- ===== Mode Mon profil : historique réel d'apprentissage ===== -->
+    <!-- ===== Mode Mon profil ===== -->
     <div class="ecran-dedie ecran-profil" id="ecran-profil" hidden>
       <div id="profil-non-connecte">
         <h2>👤 Mon profil</h2>
@@ -522,7 +526,7 @@
       </div>
     </div>
 
-    <!-- ===== Mode Calendrier scolaire (dates officielles confirmées uniquement) ===== -->
+    <!-- ===== Mode Calendrier scolaire ===== -->
     <div class="ecran-dedie ecran-calendrier" id="ecran-calendrier" hidden>
       <h2>📅 Calendrier scolaire — Burkina Faso</h2>
       <p class="guide-desc">Uniquement des dates officielles confirmées — rien n'est deviné par l'IA.</p>
@@ -530,12 +534,13 @@
       <p class="note-avertissement">ℹ️ Source : Ministère de l'Enseignement de Base (education.gov.bf). Certaines dates de vacances intermédiaires n'ont pas pu être confirmées avec certitude et ne sont donc pas affichées — vérifie auprès de ton établissement.</p>
     </div>
 
-    <!-- ===== Mode Espace enseignant : statistiques réelles de ses propres ressources ===== -->
+    <!-- ===== Mode Espace enseignant ===== -->
     <div class="ecran-dedie ecran-enseignant" id="ecran-enseignant" hidden>
       <div id="enseignant-non-connecte">
         <h2>🏫 Espace enseignant</h2>
         <p class="guide-desc">Connecte-toi pour voir les statistiques réelles des vidéos et exercices que tu as ajoutés.</p>
       </div>
+
       <div id="enseignant-connecte" hidden>
         <h2>🏫 Espace enseignant</h2>
         <p class="guide-desc">Uniquement les ressources que TU as personnellement ajoutées.</p>
@@ -566,7 +571,7 @@
       </div>
     </div>
 
-    <!-- ===== Mode Bibliothèque : importer un PDF et discuter avec son contenu ===== -->
+    <!-- ===== Mode Bibliothèque ===== -->
     <div class="ecran-dedie ecran-bibliotheque" id="ecran-bibliotheque" hidden>
 
       <h2 data-i18n="biblioTitre">Bibliothèque intelligente</h2>

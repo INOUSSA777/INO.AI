@@ -1338,23 +1338,61 @@ async function chargerEtape(etape, instructionSupplementaire) {
   }
 }
 
+
 function afficherContenuEtape(etape, texteReponse, structuree) {
-  const libelles = { cours: "1. COURS", exemple: "2. EXEMPLE", bilan: "6. BILAN" };
-  const html = structuree ? construireReponseStructuree(texteReponse) : construireReponseAvecAudio(texteReponse);
+  const libelles = {
+    cours: "1. COURS",
+    exemple: "2. EXEMPLE",
+    bilan: "6. BILAN"
+  };
+
+  // Construction du contenu sans ajouter plusieurs boutons audio.
+  const html = structuree
+    ? construireReponseStructuree(texteReponse)
+    : construireReponseAvecAudio(texteReponse);
+
+  // Affichage du contenu de l'étape.
   etudeContenuEl.innerHTML = `
-    <span class="etude-etiquette-etape">${libelles[etape] || ""}</span>
-    <div>${html}</div>
-    ${etape === "cours" ? `<button type="button" class="bouton-ecouter-cours" id="bouton-ecouter-cours">🔊 ${texteTraduit("etudeEcouterCours")}</button>` : ""}
+    <span class="etude-etiquette-etape">
+      ${libelles[etape] || ""}
+    </span>
+
+    <div class="contenu-etude-reponse">
+      ${html}
+    </div>
+
+    ${etape === "cours" ? `
+      <button
+        type="button"
+        class="bouton-ecouter-cours"
+        id="bouton-ecouter-cours">
+        🔊 ${texteTraduit("etudeEcouterCours")}
+      </button>
+    ` : ""}
+
     ${construireNavigationEtude()}
   `;
+
+  // Affichage des formules mathématiques.
   rendreMaths(etudeContenuEl);
 
+  // Lecture audio uniquement après un clic volontaire.
   const boutonEcouter = document.getElementById("bouton-ecouter-cours");
+
   if (boutonEcouter) {
-    boutonEcouter.addEventListener("click", () => lireAudioAutomatique(texteLisibleDepuisReponse(etudeCoursTexteBrut)));
+    boutonEcouter.addEventListener("click", () => {
+      const texteLisible = texteLisibleDepuisReponse(etudeCoursTexteBrut);
+
+      if (texteLisible && texteLisible.trim()) {
+        lireAudioAutomatique(texteLisible);
+      }
+    });
   }
+
+  // Activation de la navigation entre les étapes.
   brancherNavigationEtude();
 }
+
 
 function construireNavigationEtude() {
   const precedentDesactive = etudeEtapeActuelle === 0 ? "disabled" : "";
@@ -1615,30 +1653,36 @@ function blocTexteAvecAudio(texteBrut) {
   return html;
 }
 
+
 function construireReponseAvecAudio(texteReponse) {
   const langue = selecteurLangue.value;
+
+  // Affichage normal de la réponse, sans ajouter de boutons audio partout.
   let html = blocTexteAvecAudio(texteReponse);
+
   if (langue === "moore") {
     html += `<span class="note-audio-indisponible">${texteTraduit("audioIndisponibleMoore")}</span>`;
   }
+
   return html;
 }
 
-// tente de lire la réponse structurée en JSON ; si le modèle n'a pas
-// respecté le format, on retombe simplement sur le rendu normal
-// construit une liste <ul>/<ol> avec un bouton audio par élément
+// Construit une liste lisible sans bouton audio sur chaque élément.
 function listeAvecAudio(items, tag) {
-  const langue = selecteurLangue.value;
+  if (!Array.isArray(items)) {
+    return "";
+  }
+
   const html = items.map((item) => {
-    const htmlPhrase = echapperHtml(item).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-    let bouton = "";
-    if (langue !== "moore") {
-      const index = bibliothequePhrases.length;
-      bibliothequePhrases.push(item);
-      bouton = ` <button type="button" class="btn-audio-phrase" data-index="${index}" title="🔊">🔊</button>`;
-    }
-    return `<li>${htmlPhrase}${bouton}</li>`;
+    const texte = typeof item === "string" ? item : String(item ?? "");
+
+    const htmlPhrase = echapperHtml(texte)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\n/g, "<br>");
+
+    return `<li>${htmlPhrase}</li>`;
   }).join("");
+
   return `<${tag}>${html}</${tag}>`;
 }
 
@@ -1790,45 +1834,99 @@ function construireBlocsOptionnels(donnees) {
   return html;
 }
 
+
 function construireReponseStructuree(texteReponse) {
   let donnees;
+
   try {
     donnees = extraireJSONObjet(texteReponse);
-    const explicationsValides = Array.isArray(donnees.explications) ? donnees.explications.length > 0 : !!donnees.explications;
-    if (!donnees.definition || !explicationsValides || !Array.isArray(donnees.exemples) || donnees.exemples.length < 2) {
-      throw new Error("format incomplet");
+
+    const explicationsValides = Array.isArray(donnees.explications)
+      ? donnees.explications.length > 0
+      : !!donnees.explications;
+
+    if (
+      !donnees.definition ||
+      !explicationsValides ||
+      !Array.isArray(donnees.exemples) ||
+      donnees.exemples.length < 2
+    ) {
+      throw new Error("Format incomplet");
     }
-  } catch {
-    return construireReponseAvecAudio(texteReponse); // repli si format non respecté
+
+  } catch (erreur) {
+    // Si le JSON est incorrect, afficher une réponse normale.
+    return construireReponseAvecAudio(texteReponse);
   }
 
   const langue = selecteurLangue.value;
+
+  // Nettoyage et sécurisation des contenus textuels.
+  const nettoyerTexte = (texte) => {
+    if (typeof texte !== "string") {
+      texte = String(texte ?? "");
+    }
+
+    return echapperHtml(texte)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/\n/g, "<br>");
+  };
+
+  // Présentation des explications.
   const htmlExplications = Array.isArray(donnees.explications)
     ? listeAvecAudio(donnees.explications, "ul")
-    : blocTexteAvecAudio(donnees.explications);
+    : `<p>${nettoyerTexte(donnees.explications)}</p>`;
+
+  // Présentation de la définition.
+  const htmlDefinition = nettoyerTexte(donnees.definition);
+
+  // Présentation des exemples.
+  const htmlExemples = listeAvecAudio(donnees.exemples, "ol");
 
   return `
     <div class="reponse-structuree">
+
       <div class="reponse-structuree-rangee">
+
         <div class="bloc-structure bloc-definition">
           <div class="bloc-structure-entete">Définition</div>
-          <div class="bloc-structure-corps">${blocTexteAvecAudio(donnees.definition)}</div>
+          <div class="bloc-structure-corps">
+            ${htmlDefinition}
+          </div>
         </div>
+
         <div class="bloc-structure bloc-explications">
           <div class="bloc-structure-entete">Explications</div>
-          <div class="bloc-structure-corps">${htmlExplications}</div>
+          <div class="bloc-structure-corps">
+            ${htmlExplications}
+          </div>
+        </div>
+
+      </div>
+
+      <div class="bloc-structure bloc-exemples">
+        <div class="bloc-structure-entete">
+          ${donnees.exemples.length > 1 ? "Exemples" : "Exemple"}
+        </div>
+
+        <div class="bloc-structure-corps">
+          ${htmlExemples}
         </div>
       </div>
-      <div class="bloc-structure bloc-exemples">
-        <div class="bloc-structure-entete">${donnees.exemples.length > 1 ? "Exemples" : "Exemple"}</div>
-        <div class="bloc-structure-corps">${listeAvecAudio(donnees.exemples, "ol")}</div>
-      </div>
+
       ${construireBlocsOptionnels(donnees)}
       ${construireAnticipations(donnees.anticipations)}
-      ${langue === "moore" ? `<span class="note-audio-indisponible">${texteTraduit("audioIndisponibleMoore")}</span>` : ""}
+
+      ${langue === "moore"
+        ? `<span class="note-audio-indisponible">
+            ${texteTraduit("audioIndisponibleMoore")}
+          </span>`
+        : ""}
+
     </div>
   `;
 }
+
 
 // ---------- lecture audio : une seule source à la fois, arrêtable ----------
 function jouerAudio(blob) {

@@ -2597,3 +2597,122 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .carte-matiere:hover { transform: translateY(-3px); border-color: #e8b75c; background: #21382b; }
 .carte-matiere-icone { font-size: 46px; line-height: 1; }
 .carte-matiere-nom { font-size: 18px; font-weight: 600; text-align: center; }
+
+
+
+
+
+
+
+
+
+/* =====================================================
+   INO_EDUCATION — NOUVELLE IDENTITÉ VISUELLE
+   Fond blanc - Texte noir - Petits points discrets
+   ===================================================== */
+
+/* 1. VARIABLES DE COULEURS */
+:root {
+    --fond: #FFFFFF;
+    --panneau: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-haute: #F8F9FA;
+
+    --craie: #111111;
+    --craie-douce: #333333;
+
+    --accent: #FFFFFF;
+    --accent-doux: rgba(0, 0, 0, 0.04);
+
+    --muet: #777777;
+    --erreur: #DC2626;
+
+    --violet: #7C3AED;
+    --violet-doux: rgba(124, 58, 237, 0.10);
+
+    --bleu: #2563EB;
+    --bleu-doux: rgba(37, 99, 235, 0.10);
+
+    --vert: #16A34A;
+    --vert-doux: rgba(22, 163, 74, 0.08);
+}
+
+/* 2. FOND GÉNÉRAL AVEC PETITS POINTS */
+html,
+body {
+    background-color: #FFFFFF !important;
+
+    background-image: radial-gradient(
+        #D9DDE2 0.8px,
+        transparent 0.8px
+    ) !important;
+
+    background-size: 22px 22px !important;
+
+    color: #111111 !important;
+}
+
+/* 3. CONTENEURS ET PANNEAUX */
+main,
+section,
+article,
+.container,
+.conteneur,
+.panneau,
+.sidebar,
+header,
+footer {
+    color: #111111;
+}
+
+/* 4. SURFACES DES CARTES */
+.carte,
+.card,
+.carte-matiere,
+.bloc-contenu,
+.fiche-recto,
+.fiche-verso,
+.encadre {
+    background-color: #FFFFFF;
+    color: #111111;
+}
+
+/* 5. ÉCRITURES */
+h1, h2, h3, h4, h5, h6,
+p, span, label, li,
+strong, b {
+    color: #111111;
+}
+
+/* 6. CHAMPS DE SAISIE */
+input,
+textarea,
+select {
+    background-color: #FFFFFF;
+    color: #111111;
+    border-color: #D1D5DB;
+}
+
+/* 7. BOUTONS */
+button {
+    color: #111111;
+}
+
+/* 8. BOUTON ENVOYER */
+#formulaire-saisie .bouton-envoyer {
+    background-color: #FFFFFF;
+    color: #111111;
+    border: 1px solid #D1D5DB;
+}
+
+/* 9. LIENS */
+a {
+    color: #111111;
+}
+
+/* 10. PETITS TEXTES SECONDAIRES */
+small,
+.text-muted,
+.texte-secondaire {
+    color: #666666;
+}

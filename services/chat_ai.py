@@ -350,7 +350,53 @@ def chat_response(
         except Exception:
             pass
 
+    if structuree:
+        contenu = _json_incomplet_en_texte(contenu)
+
     return contenu
+
+
+def _json_incomplet_en_texte(contenu: str) -> str:
+    """
+    L'interface n'affiche les rubriques (définition / explications / exemples)
+    que si elles sont toutes remplies (au moins 2 exemples). Sinon elle afficherait
+    le JSON brut. Dans ce cas, on renvoie à la place un texte naturel.
+    """
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", (contenu or "").strip())
+    if not t.startswith("{"):
+        return contenu
+
+    try:
+        d = json.loads(t)
+    except Exception:
+        # JSON abîmé (guillemets typographiques, etc.) : on récupère au moins la réponse.
+        m = re.search(r'["“”]definition["“”]\s*:\s*["“”](.*?)["“”]\s*,\s*["“”]explications', t, re.S)
+        return m.group(1).strip() if m else contenu
+
+    if not isinstance(d, dict):
+        return contenu
+
+    explications = d.get("explications")
+    exemples = d.get("exemples")
+    complet = (
+        bool(d.get("definition"))
+        and bool(explications)
+        and isinstance(exemples, list)
+        and len(exemples) >= 2
+    )
+    if complet:
+        return contenu
+
+    def en_liste(x):
+        if isinstance(x, list):
+            return [str(i) for i in x if i]
+        return [str(x)] if x else []
+
+    paragraphes = [str(d.get("definition") or "").strip()]
+    paragraphes += en_liste(explications)
+    paragraphes += en_liste(exemples)
+    texte = "\n\n".join(p for p in paragraphes if p)
+    return texte or contenu
 
 
 MAX_MESSAGES_HISTORIQUE = 12

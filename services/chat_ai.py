@@ -278,6 +278,11 @@ def chat_response(
                  Les rubriques inutiles peuvent rester vides.
     statut : "eleve" / "enseignant" / "fonctionnaire"
     """
+
+    
+    structuree = False  # on n'utilise plus le format Définition / Explications / Exemples
+    
+    
     messages = _construire_messages(question, historique, langue, structuree, statut)
 
     max_tokens = MAX_TOKENS_JSON if structuree else MAX_TOKENS_CHAT

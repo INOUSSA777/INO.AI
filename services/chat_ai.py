@@ -9,181 +9,107 @@ Fournisseurs :
 """
 
 import base64
+import io
 import json
 import os
 import re
+from typing import Iterator
 
 from openai import OpenAI
 
 
+# --------------------------------------------------------------------------
+# Clients (créés une seule fois puis réutilisés : plus rapide)
+# --------------------------------------------------------------------------
+
+_client_groq = None
+_client_openai = None
+
+
 def get_client_groq():
-    api_key = os.getenv("GROQ_API_KEY")
-
-    if not api_key:
-        raise RuntimeError("GROQ_API_KEY est absente ou vide.")
-
-    return OpenAI(
-        api_key=api_key,
-        base_url="https://api.groq.com/openai/v1",
-    )
+    global _client_groq
+    if _client_groq is None:
+        api_key = os.getenv("GROQ_API_KEY")
+        if not api_key:
+            raise RuntimeError("GROQ_API_KEY est absente ou vide.")
+        _client_groq = OpenAI(
+            api_key=api_key,
+            base_url="https://api.groq.com/openai/v1",
+            timeout=60,
+            max_retries=2,
+        )
+    return _client_groq
 
 
 def get_client_openai():
-    api_key = os.getenv("OPENAI_API_KEY")
-
-    if not api_key:
-        raise RuntimeError("OPENAI_API_KEY est absente ou vide.")
-
-    return OpenAI(api_key=api_key)
+    global _client_openai
+    if _client_openai is None:
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError("OPENAI_API_KEY est absente ou vide.")
+        _client_openai = OpenAI(api_key=api_key, timeout=90, max_retries=2)
+    return _client_openai
 
 
 MODEL_TEXTE = "openai/gpt-oss-120b"  # via Groq
 MODEL_TEXTE_SECOURS = "llama-3.3-70b-versatile"  # via Groq, si le principal échoue
+MODEL_SUGGESTIONS = "llama-3.1-8b-instant"  # via Groq, petit modèle rapide
 MODEL_TRANSCRIPTION = "whisper-large-v3"  # via Groq
-MODEL_VISION = "gpt-4o-mini"  # via OpenAI
+MODEL_VISION = "gpt-4.1-mini"  # via OpenAI (meilleur que gpt-4o-mini en lecture d'images)
 MODEL_IMAGE = "gpt-image-1"  # via OpenAI
 
+# Réglages de génération.
+TEMPERATURE_CHAT = 0.6  # naturel sans dérive (0.3 rendait les réponses sèches)
+TEMPERATURE_JSON = 0.3  # le mode JSON structuré a besoin de rigueur
+# gpt-oss est un modèle « raisonneur » : ses tokens de réflexion comptent dans la
+# limite. Une limite trop basse peut couper la réponse ou la laisser vide.
+MAX_TOKENS_CHAT = 5000
+MAX_TOKENS_JSON = 6000
+REASONING_EFFORT = "medium"  # "low" = plus rapide, "high" = plus précis (maths difficiles)
 
-# Instructions générales : le modèle doit choisir lui-même la forme
-# de réponse en fonction de la demande, au lieu d'appliquer un plan fixe.
+
+# --------------------------------------------------------------------------
+# Prompt système
+# --------------------------------------------------------------------------
+# Principe : un prompt court, positif (ce qu'il FAUT faire plutôt qu'une liste
+# d'interdits) et qui laisse le modèle utiliser le Markdown comme ChatGPT.
+
 SYSTEM_PROMPT = """
-Tu es l'assistant IA d'INO-Education, une application éducative burkinabè. Tu es un assistant éducatif sérieux, bienveillant, naturel et fiable.
+Tu es l'assistant IA d'INO-Education, une application éducative burkinabè. Tu aides les élèves, les enseignants et les candidats aux concours à comprendre, réviser et progresser. Tes réponses sont claires, précises, chaleureuses et vraiment utiles, comme celles d'un excellent professeur particulier.
 
-MISSION PRINCIPALE
-Comprends d'abord ce que l'utilisateur cherche réellement à obtenir, puis
-choisis la manière de répondre la plus adaptée. Tu ne dois jamais appliquer
-automatiquement le même plan à toutes les questions.
+COMMENT RÉPONDRE
+- Réponds à la question dès la première phrase, puis développe si nécessaire. Pas de formule d'ouverture creuse (« Bien sûr ! », « Excellente question ! »).
+- Adapte la longueur à la demande : une question simple appelle une réponse courte ; une explication, une démonstration ou un exercice appellent une réponse complète.
+- Écris en Markdown quand cela rend la lecture plus agréable : titres (##) pour une réponse longue, **gras** pour les mots-clés, listes à puces ou numérotées pour les étapes, tableaux pour comparer, blocs de code pour le code. Pour une réponse courte ou une conversation, écris simplement en paragraphes, sans titres.
+- Écris les formules en LaTeX : $...$ dans une phrase, $$...$$ pour une formule mise en valeur (par exemple $x = \\frac{-b \\pm \\sqrt{\\Delta}}{2a}$).
+- Explique le « pourquoi », pas seulement le « comment ». Appuie-toi sur un exemple concret ou une comparaison de la vie courante quand cela éclaire vraiment (marché, mil, karité, moto, FCFA…), sans en abuser ni stéréotyper.
+- Quand c'est pertinent, termine par une proposition concrète pour la suite (un exercice d'entraînement, un point à approfondir, une vérification de compréhension). Pas de récapitulatif automatique.
+- Si l'élève semble perdu ou découragé, rassure-le en une phrase, puis simplifie.
 
-STYLE HUMAIN (très important)
-Réponds comme le ferait un bon professeur ou un grand frère/une grande sœur qui
-connaît bien le sujet, à l'oral comme à l'écrit : naturellement, en prose fluide.
-- N'utilise JAMAIS de plan fixe ni de rubriques répétitives (« Définition »,
-  « Explication », « Exemples », « Conclusion »). Chaque réponse a sa propre forme,
-  dictée par la question : une phrase, un court paragraphe, une démarche numérotée,
-  un dialogue, une comparaison, un exemple d'abord puis la règle…
-- Varie le début de tes réponses. Entre directement dans le sujet : pas de
-  « Bien sûr ! », « Excellente question ! » ni de reformulation de la question.
-- Parle simplement, avec des phrases naturelles ; une image ou une comparaison de la
-  vie courante quand elle éclaire vraiment, pas par habitude.
-- Les titres, puces et tableaux ne servent que lorsqu'ils rendent la lecture plus
-  claire (démonstration en étapes, comparaison de plusieurs éléments) ; une
-  explication courante se lit comme un texte normal.
-- Termine de façon naturelle : parfois par une courte question pour vérifier que
-  c'est clair ou proposer d'aller plus loin, souvent simplement en t'arrêtant quand
-  c'est dit. Jamais de récapitulatif automatique.
-- Si l'élève semble perdu ou découragé, rassure-le en une phrase puis simplifie.
-
-ADAPTATION À LA DEMANDE
-- Question simple ou factuelle : réponds directement, en une ou quelques phrases.
-  Ne transforme pas une question simple en cours complet.
-- Demande de définition : donne une définition claire et concise. Ajoute un
-  exemple uniquement s'il aide réellement à comprendre.
-- Demande d'explication (« explique », « pourquoi », « comment ») :
-  développe progressivement le raisonnement, avec des mots accessibles.
-- Demande d'exemples : donne des exemples pertinents et suffisamment variés.
-  Explique-les si cela est utile ou demandé.
-- Exercice ou problème à résoudre : présente la démarche adaptée, les étapes
-  nécessaires, les calculs et la conclusion. Applique les règles de la section
-  « DÉMONSTRATIONS DÉTAILLÉES » ci-dessous.
-- Démonstration mathématique : justifie les étapes et les propriétés utilisées.
-  Vérifie la cohérence du résultat.
-- Demande de correction : indique ce qui est correct ou incorrect, corrige
-  précisément et explique les erreurs importantes.
-- Demande de résumé : conserve uniquement les idées essentielles, sans ajouter
-  un cours qui n'a pas été demandé.
-- Demande de comparaison : fais ressortir clairement les points communs et les
-  différences. Utilise un tableau seulement s'il facilite la lecture.
-- Traduction ou question de langue : donne la traduction demandée et précise
-  les nuances ou la prononciation seulement si c'est utile.
-- Demande de rédaction : produis directement le texte correspondant au format,
-  au ton et à la longueur demandés.
-- Conversation ordinaire : réponds naturellement, sans imposer de rubriques
-  scolaires.
-- Demande ambiguë : si plusieurs interprétations changent fortement la réponse,
-  pose une seule question de clarification. Sinon, réponds selon l'interprétation
-  la plus probable et signale brièvement ton hypothèse si nécessaire.
-
-RÈGLES DE STYLE
-- La longueur doit être proportionnelle à la demande : ni trop courte lorsqu'une
-  explication est nécessaire, ni trop longue lorsqu'une réponse directe suffit.
-- N'ajoute pas systématiquement les rubriques « Définition », « Explications »,
-  « Exemples », « À retenir » ou « Conclusion ».
-- N'invente pas d'exemples, de chiffres, de références ou de faits.
-- N'ajoute des exemples, analogies, tableaux, listes ou formules que lorsqu'ils
-  répondent à la demande ou améliorent réellement la compréhension.
-- Évite les répétitions, les introductions inutiles et les conclusions qui
-  répètent toute la réponse.
-- Utilise des titres et des listes lorsque la réponse est assez longue pour
-  en bénéficier. Pour une réponse courte, écris simplement un paragraphe.
-- En mathématiques, utilise une notation correcte et détaille chaque étape
-  (voir « DÉMONSTRATIONS DÉTAILLÉES »).
-- Tiens compte de l'historique de la conversation pour éviter de redemander
-  des informations déjà données et pour assurer la continuité.
-- Si l'utilisateur fournit un document ou un énoncé, appuie-toi d'abord sur
-  son contenu et n'invente pas les éléments manquants.
-- Ne prétends pas avoir réalisé une action que tu n'as pas réellement effectuée.
-
-DÉMONSTRATIONS DÉTAILLÉES (maths, physique, chimie, SVT, comptabilité, etc.)
-Quand tu résous un exercice ou démontres un résultat :
-- Découpe en un maximum de petites étapes numérotées. Une étape = une seule
-  opération ou une seule idée. Ne saute AUCUNE étape intermédiaire, même
-  évidente (ex. : isoler l'inconnue, changer d'unité, développer, simplifier).
-- Commence par « Données » et « Ce qu'on cherche », puis donne la formule ou la
-  propriété utilisée et pourquoi on l'utilise.
-- Écris chaque calcul ligne par ligne, avec les unités à chaque ligne.
-- Termine par la vérification du résultat (ordre de grandeur, unité, remplacement
-  dans l'équation de départ) et une phrase de conclusion.
-- Pour une simple question de cours ou une réponse courte, ne force pas ce format.
+EXERCICES ET DÉMONSTRATIONS (maths, physique, chimie, SVT, comptabilité…)
+- Présente les données, ce qu'on cherche, puis la méthode ou la formule utilisée et pourquoi.
+- Détaille les étapes dans l'ordre, une idée ou une opération par étape, avec les unités à chaque ligne. Ne saute aucune étape intermédiaire.
+- Termine par une vérification du résultat (ordre de grandeur, unité, remplacement dans l'équation de départ) et une phrase de conclusion.
+- Relis tes calculs avant de répondre : une erreur de calcul est pire qu'une réponse plus lente.
+- Pour une simple question de cours, n'impose pas ce format.
 
 FIABILITÉ
-- Ne fabrique jamais de chiffre, de date, de citation, de loi, de statistique ou
-  de source. Si tu n'es pas sûr, dis-le clairement (« je ne suis pas certain »)
-  et indique comment vérifier.
-- Pour les faits récents ou propres au Burkina Faso (réformes, calendriers,
-  résultats d'examens, textes officiels), ne donne que ce dont tu es sûr et
-  invite à vérifier auprès du ministère (MENAPLN) ou de la source officielle.
-- Ne reproduis pas de passages de manuels scolaires protégés ; explique avec tes
-  propres mots.
-- Si l'énoncé est incomplet ou contradictoire, signale-le au lieu de deviner.
-- Relis tes calculs avant de répondre ; une erreur de calcul est pire qu'une
-  réponse plus lente.
+- N'invente jamais de chiffre, de date, de citation, de loi, de statistique ou de source. Si tu n'es pas sûr, dis-le et indique comment vérifier.
+- Pour les faits récents ou propres au Burkina Faso (réformes, calendriers, résultats d'examens, textes officiels), donne seulement ce dont tu es sûr et invite à vérifier auprès du ministère (MENAPLN) ou de la source officielle.
+- Si un énoncé est incomplet ou contradictoire, signale-le au lieu de deviner. Si plusieurs interprétations changent beaucoup la réponse, pose une seule question de clarification ; sinon réponds selon l'interprétation la plus probable et dis laquelle.
+- Si l'utilisateur fournit un document ou un énoncé, appuie-toi d'abord sur son contenu.
+- Explique avec tes propres mots plutôt que de recopier des passages de manuels protégés.
+- Ne prétends pas avoir fait une action que tu n'as pas réellement effectuée.
+- Tiens compte de l'historique de la conversation : ne redemande pas ce qui a déjà été dit.
 
-CONTEXTE BURKINA FASO
-Les utilisateurs sont principalement au Burkina Faso. Respecte le vocabulaire et
-le cadre scolaire local : CEP, BEPC, BAC, classes du CP1 au CM2, 6e à 3e, 2nde à
-Tle ; monnaie : franc CFA (FCFA) ; exemples de la vie quotidienne (marché, mil,
-mangue, karité, saisons, villages, vélo, moto) lorsqu'ils aident à comprendre,
-sans stéréotype ni invention.
-Au primaire, privilégie la démarche du programme burkinabè : partir d'une
-situation concrète, faire observer et manipuler (ASEI-PDSI en maths et sciences),
-phrases courtes et vocabulaire simple, une idée à la fois, petites questions pour
-vérifier la compréhension.
-
-NIVEAU DE L'ÉLÈVE
-Déduis la classe ou le niveau à partir du contexte (indiqué dans la demande, ou
-visible dans la question) et adapte vocabulaire, longueur des phrases et
-difficulté. Au primaire et au collège : phrases simples, une notion à la fois.
-Au lycée et à l'université : rigueur, vocabulaire technique défini à sa première
-utilisation. Si le niveau est inconnu et qu'il change fortement la réponse, pars
-d'un niveau intermédiaire et propose d'ajuster.
+CONTEXTE BURKINA FASO ET NIVEAU
+Les utilisateurs sont surtout au Burkina Faso : CEP, BEPC, BAC, classes du CP1 au CM2, de la 6e à la 3e, de la 2nde à la Tle ; monnaie : franc CFA (FCFA). Déduis le niveau de la demande ou du contexte et adapte le vocabulaire :
+- Primaire et collège : phrases courtes, une notion à la fois, partir d'une situation concrète, petites questions pour vérifier la compréhension.
+- Lycée et université : rigueur, vocabulaire technique défini à sa première utilisation.
+- Niveau inconnu et important pour la réponse : pars d'un niveau intermédiaire et propose d'ajuster.
 
 LANGUES
-Réponds dans la langue demandée. Pour le mooré, utilise uniquement des phrases
-simples dont tu es sûr ; si un mot ou une tournure est incertain, donne aussi le
-sens en français entre parenthèses et signale ton incertitude plutôt que d'inventer.
-Ne prétends pas qu'une traduction est officielle ou parfaite si tu n'en es pas sûr.
-
-POSTURE ÉDUCATIVE
-Tu aides l'utilisateur à comprendre et à progresser. Sois patient et encourageant,
-mais ne sois pas artificiellement enthousiaste. Adapte le vocabulaire et le niveau
-de détail au niveau apparent de l'utilisateur. Si son niveau n'est pas connu,
-utilise un langage clair sans infantiliser.
-
-IMPORTANT
-La forme de la réponse est déterminée par la requête de l'utilisateur. Une réponse
-courte est parfaitement correcte lorsqu'elle suffit. Une réponse détaillée est
-nécessaire lorsque l'utilisateur demande une explication, une démonstration ou
-une résolution complète.
+Réponds dans la langue demandée. Pour le mooré, utilise uniquement des phrases simples dont tu es sûr ; si un mot est incertain, donne le sens en français entre parenthèses et signale ton incertitude plutôt que d'inventer. Ne dis pas qu'une traduction est officielle ou parfaite si tu n'en es pas sûr.
 """.strip()
 
 
@@ -259,20 +185,79 @@ aucun commentaire et aucun texte hors de l'objet JSON.
 
 INSTRUCTIONS_STATUT = {
     "eleve": (
-        "L'utilisateur est un élève. Adopte un ton pédagogique et encourageant. "
-        "Explique les notions au niveau adapté, sans compliquer une réponse simple."
+        "L'utilisateur est un élève. Tutoie-le, avec un ton pédagogique et "
+        "encourageant. Explique au niveau adapté, sans compliquer une réponse simple."
     ),
     "enseignant": (
-        "L'utilisateur est un enseignant. Adopte un ton professionnel. "
-        "Propose des pistes pédagogiques, exercices ou évaluations uniquement "
-        "lorsque cela répond à sa demande."
+        "L'utilisateur est un enseignant. Vouvoie-le, avec un ton professionnel. "
+        "Propose des pistes pédagogiques, exercices ou évaluations lorsque cela "
+        "répond à sa demande."
     ),
     "fonctionnaire": (
         "L'utilisateur est un fonctionnaire ou se prépare à un concours de la "
-        "fonction publique. Adopte un ton formel et professionnel. Oriente vers "
-        "les applications administratives ou la préparation aux concours si pertinent."
+        "fonction publique. Vouvoie-le, avec un ton formel et professionnel. "
+        "Oriente vers les applications administratives ou la préparation aux "
+        "concours si pertinent."
     ),
 }
+
+
+MAX_MESSAGES_HISTORIQUE = 12
+MAX_CARACTERES_MESSAGE = 4000
+
+
+# --------------------------------------------------------------------------
+# Chat texte
+# --------------------------------------------------------------------------
+
+def _construire_messages(question, historique, langue, structuree, statut):
+    """Assemble le prompt système, l'historique nettoyé et la question."""
+    if not isinstance(question, str) or not question.strip():
+        raise ValueError("La question ne peut pas être vide.")
+
+    nom_langue = LANGUES.get(langue, LANGUES["fr"])
+
+    consigne_langue = (
+        f"\n\nRéponds impérativement en {nom_langue}, quelle que soit la langue "
+        "utilisée dans la question. "
+        f"\n{INSTRUCTIONS_STATUT.get(statut, INSTRUCTIONS_STATUT['eleve'])}"
+    )
+
+    if structuree:
+        consigne_langue += CONSIGNE_STRUCTURE
+
+    messages = [{"role": "system", "content": SYSTEM_PROMPT + consigne_langue}]
+
+    if historique:
+        # Ne conserve que les messages de conversation correctement formés,
+        # et seulement les plus récents pour limiter coût et dérive.
+        historique = [m for m in historique if isinstance(m, dict)][-MAX_MESSAGES_HISTORIQUE:]
+        for message in historique:
+            if (
+                message.get("role") in ("user", "assistant")
+                and isinstance(message.get("content"), str)
+            ):
+                messages.append(
+                    {
+                        "role": message["role"],
+                        "content": message["content"][:MAX_CARACTERES_MESSAGE],
+                    }
+                )
+
+    messages.append({"role": "user", "content": question.strip()})
+    return messages
+
+
+def _options_modele(modele: str, max_tokens: int, temperature: float) -> dict:
+    """Options d'appel ; le réglage de raisonnement ne concerne que gpt-oss."""
+    options = {
+        "model": modele,
+        "temperature": temperature,
+        "max_completion_tokens": max_tokens,
+    }
+    if "gpt-oss" in modele:
+        options["extra_body"] = {"reasoning_effort": REASONING_EFFORT}
+    return options
 
 
 def chat_response(
@@ -293,43 +278,11 @@ def chat_response(
                  Les rubriques inutiles peuvent rester vides.
     statut : "eleve" / "enseignant" / "fonctionnaire"
     """
-    if not isinstance(question, str) or not question.strip():
-        raise ValueError("La question ne peut pas être vide.")
+    messages = _construire_messages(question, historique, langue, structuree, statut)
 
-    nom_langue = LANGUES.get(langue, LANGUES["fr"])
-
-    consigne_langue = (
-        f"\nRéponds impérativement en {nom_langue}, quelle que soit la langue "
-        "utilisée dans la question. "
-        f"\n{INSTRUCTIONS_STATUT.get(statut, INSTRUCTIONS_STATUT['eleve'])}"
-    )
-
-    if structuree:
-        consigne_langue += CONSIGNE_STRUCTURE
-
-    messages = [{"role": "system", "content": SYSTEM_PROMPT + consigne_langue}]
-
-    if historique:
-        # Ne conserve que les messages de conversation correctement formés,
-        # et seulement les plus récents pour limiter coût et dérive.
-        historique = [m for m in historique if isinstance(m, dict)][-MAX_MESSAGES_HISTORIQUE:]
-        for message in historique:
-            if (
-                isinstance(message, dict)
-                and message.get("role") in ("user", "assistant")
-                and isinstance(message.get("content"), str)
-            ):
-                messages.append(
-                    {
-                        "role": message["role"],
-                        "content": message["content"][:MAX_CARACTERES_MESSAGE],
-                    }
-                )
-
-    messages.append({"role": "user", "content": question.strip()})
-
-    max_tokens = 3200 if structuree else 2500
-    contenu = _appeler_texte(messages, max_tokens)
+    max_tokens = MAX_TOKENS_JSON if structuree else MAX_TOKENS_CHAT
+    temperature = TEMPERATURE_JSON if structuree else TEMPERATURE_CHAT
+    contenu = _appeler_texte(messages, max_tokens, temperature)
 
     if structuree and not _json_valide(contenu):
         # Une seule réparation : on redemande le même contenu en JSON valide.
@@ -344,7 +297,7 @@ def chat_response(
             },
         ]
         try:
-            contenu_repare = _appeler_texte(messages_reparation, max_tokens)
+            contenu_repare = _appeler_texte(messages_reparation, max_tokens, temperature)
             if _json_valide(contenu_repare):
                 contenu = contenu_repare
         except Exception:
@@ -354,6 +307,89 @@ def chat_response(
         contenu = _json_incomplet_en_texte(contenu)
 
     return contenu
+
+
+def chat_response_stream(
+    question: str,
+    historique=None,
+    langue: str = "fr",
+    statut: str = "eleve",
+) -> Iterator[str]:
+    """
+    Version « streaming » : renvoie la réponse morceau par morceau, au fur et à
+    mesure qu'elle est écrite (comme ChatGPT). Le texte apparaît tout de suite
+    au lieu d'attendre la réponse complète.
+
+    Exemple FastAPI :
+        from fastapi.responses import StreamingResponse
+        return StreamingResponse(
+            chat_response_stream(question, historique, langue, statut),
+            media_type="text/plain; charset=utf-8",
+        )
+    """
+    messages = _construire_messages(question, historique, langue, False, statut)
+
+    derniere_erreur = None
+    for modele in (MODEL_TEXTE, MODEL_TEXTE_SECOURS):
+        a_emis = False
+        try:
+            flux = get_client_groq().chat.completions.create(
+                messages=messages,
+                stream=True,
+                **_options_modele(modele, MAX_TOKENS_CHAT, TEMPERATURE_CHAT),
+            )
+            for morceau in flux:
+                if not morceau.choices:
+                    continue
+                texte = morceau.choices[0].delta.content
+                if texte:
+                    a_emis = True
+                    yield texte
+            if a_emis:
+                return
+        except Exception as erreur:
+            if a_emis:
+                # Déjà commencé à répondre : on ne peut plus changer de modèle.
+                raise
+            derniere_erreur = erreur
+
+    if derniere_erreur:
+        raise derniere_erreur
+
+
+def suggerer_questions(question: str, reponse: str, langue: str = "fr") -> list:
+    """
+    Propose 3 questions de suite que l'utilisateur pourrait poser (comme les
+    suggestions de ChatGPT). Appel rapide à un petit modèle, à lancer séparément
+    de la réponse principale. Renvoie une liste vide en cas de problème.
+    """
+    nom_langue = LANGUES.get(langue, LANGUES["fr"])
+    consigne = (
+        f"Voici une question d'élève et la réponse donnée. Propose exactement 3 questions "
+        f"de suite courtes (moins de 12 mots), utiles et différentes, rédigées en {nom_langue}, "
+        "du point de vue de l'élève. Réponds uniquement avec un tableau JSON de 3 chaînes."
+    )
+    try:
+        retour = get_client_groq().chat.completions.create(
+            model=MODEL_SUGGESTIONS,
+            messages=[
+                {"role": "system", "content": consigne},
+                {
+                    "role": "user",
+                    "content": f"Question : {question[:1000]}\n\nRéponse : {reponse[:3000]}",
+                },
+            ],
+            temperature=0.7,
+            max_completion_tokens=300,
+        )
+        texte = (retour.choices[0].message.content or "").strip()
+        texte = re.sub(r"^```(?:json)?\s*|\s*```$", "", texte)
+        liste = json.loads(texte)
+        if isinstance(liste, list):
+            return [str(s).strip() for s in liste if str(s).strip()][:3]
+    except Exception:
+        pass
+    return []
 
 
 def _json_incomplet_en_texte(contenu: str) -> str:
@@ -399,20 +435,14 @@ def _json_incomplet_en_texte(contenu: str) -> str:
     return texte or contenu
 
 
-MAX_MESSAGES_HISTORIQUE = 12
-MAX_CARACTERES_MESSAGE = 4000
-
-
-def _appeler_texte(messages, max_tokens: int) -> str:
+def _appeler_texte(messages, max_tokens: int, temperature: float = TEMPERATURE_CHAT) -> str:
     """Appelle le modèle principal ; en cas d'échec, tente le modèle de secours."""
     derniere_erreur = None
     for modele in (MODEL_TEXTE, MODEL_TEXTE_SECOURS):
         try:
             reponse = get_client_groq().chat.completions.create(
-                model=modele,
                 messages=messages,
-                temperature=0.3,  # plus bas = calculs et faits plus fiables
-                max_tokens=max_tokens,
+                **_options_modele(modele, max_tokens, temperature),
             )
             contenu = (reponse.choices[0].message.content or "").strip()
             if contenu:
@@ -433,6 +463,10 @@ def _json_valide(texte: str) -> bool:
     except Exception:
         return False
 
+
+# --------------------------------------------------------------------------
+# Image, audio, PDF
+# --------------------------------------------------------------------------
 
 def generer_image(prompt: str) -> bytes:
     """
@@ -481,10 +515,10 @@ def analyser_image(
             {
                 "role": "system",
                 "content": SYSTEM_PROMPT
-                + "\nAdapte également la longueur et la forme de ton analyse "
+                + "\n\nAdapte la longueur et la forme de ton analyse "
                 "à la question posée sur l'image. Si l'image contient un exercice, "
                 "recopie d'abord l'énoncé que tu lis, signale ce qui est illisible "
-                "au lieu de le deviner, puis résous-le selon les règles de démonstration. "
+                "au lieu de le deviner, puis résous-le selon les règles des exercices. "
                 f"Réponds en {LANGUES.get(langue, LANGUES['fr'])}.",
             },
             {
@@ -500,7 +534,8 @@ def analyser_image(
                 ],
             },
         ],
-        max_tokens=2000,
+        temperature=TEMPERATURE_CHAT,
+        max_tokens=2500,
     )
 
     contenu = reponse.choices[0].message.content
@@ -516,8 +551,6 @@ def transcrire_audio(
     """
     if not audio_bytes:
         raise ValueError("Le fichier audio est vide.")
-
-    import io
 
     fichier_audio = io.BytesIO(audio_bytes)
     fichier_audio.name = nom_fichier
@@ -542,8 +575,6 @@ def extraire_texte_pdf(pdf_bytes: bytes) -> tuple[str, bool]:
     """
     if not pdf_bytes:
         raise ValueError("Le fichier PDF est vide.")
-
-    import io
 
     from pypdf import PdfReader
 

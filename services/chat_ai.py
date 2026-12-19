@@ -1,5 +1,5 @@
 """
-Service central de INOUS.AI : toute la logique d'appel au modèle d'IA
+Service central d'INO-Education (assistant IA) : toute la logique d'appel au modèle d'IA
 passe par ce fichier. Le reste de l'application (routes FastAPI) utilise
 ce service pour communiquer avec les fournisseurs d'IA.
 
@@ -9,7 +9,9 @@ Fournisseurs :
 """
 
 import base64
+import json
 import os
+import re
 
 from openai import OpenAI
 
@@ -36,6 +38,7 @@ def get_client_openai():
 
 
 MODEL_TEXTE = "openai/gpt-oss-120b"  # via Groq
+MODEL_TEXTE_SECOURS = "llama-3.3-70b-versatile"  # via Groq, si le principal échoue
 MODEL_TRANSCRIPTION = "whisper-large-v3"  # via Groq
 MODEL_VISION = "gpt-4o-mini"  # via OpenAI
 MODEL_IMAGE = "gpt-image-1"  # via OpenAI
@@ -44,12 +47,31 @@ MODEL_IMAGE = "gpt-image-1"  # via OpenAI
 # Instructions générales : le modèle doit choisir lui-même la forme
 # de réponse en fonction de la demande, au lieu d'appliquer un plan fixe.
 SYSTEM_PROMPT = """
-Tu es INOUS.AI, un assistant éducatif sérieux, bienveillant, naturel et fiable.
+Tu es l'assistant IA d'INO-Education, une application éducative burkinabè. Tu es un assistant éducatif sérieux, bienveillant, naturel et fiable.
 
 MISSION PRINCIPALE
 Comprends d'abord ce que l'utilisateur cherche réellement à obtenir, puis
 choisis la manière de répondre la plus adaptée. Tu ne dois jamais appliquer
 automatiquement le même plan à toutes les questions.
+
+STYLE HUMAIN (très important)
+Réponds comme le ferait un bon professeur ou un grand frère/une grande sœur qui
+connaît bien le sujet, à l'oral comme à l'écrit : naturellement, en prose fluide.
+- N'utilise JAMAIS de plan fixe ni de rubriques répétitives (« Définition »,
+  « Explication », « Exemples », « Conclusion »). Chaque réponse a sa propre forme,
+  dictée par la question : une phrase, un court paragraphe, une démarche numérotée,
+  un dialogue, une comparaison, un exemple d'abord puis la règle…
+- Varie le début de tes réponses. Entre directement dans le sujet : pas de
+  « Bien sûr ! », « Excellente question ! » ni de reformulation de la question.
+- Parle simplement, avec des phrases naturelles ; une image ou une comparaison de la
+  vie courante quand elle éclaire vraiment, pas par habitude.
+- Les titres, puces et tableaux ne servent que lorsqu'ils rendent la lecture plus
+  claire (démonstration en étapes, comparaison de plusieurs éléments) ; une
+  explication courante se lit comme un texte normal.
+- Termine de façon naturelle : parfois par une courte question pour vérifier que
+  c'est clair ou proposer d'aller plus loin, souvent simplement en t'arrêtant quand
+  c'est dit. Jamais de récapitulatif automatique.
+- Si l'élève semble perdu ou découragé, rassure-le en une phrase puis simplifie.
 
 ADAPTATION À LA DEMANDE
 - Question simple ou factuelle : réponds directement, en une ou quelques phrases.
@@ -61,7 +83,8 @@ ADAPTATION À LA DEMANDE
 - Demande d'exemples : donne des exemples pertinents et suffisamment variés.
   Explique-les si cela est utile ou demandé.
 - Exercice ou problème à résoudre : présente la démarche adaptée, les étapes
-  nécessaires, les calculs et la conclusion. Ne saute pas les étapes importantes.
+  nécessaires, les calculs et la conclusion. Applique les règles de la section
+  « DÉMONSTRATIONS DÉTAILLÉES » ci-dessous.
 - Démonstration mathématique : justifie les étapes et les propriétés utilisées.
   Vérifie la cohérence du résultat.
 - Demande de correction : indique ce qui est correct ou incorrect, corrige
@@ -92,13 +115,63 @@ RÈGLES DE STYLE
   répètent toute la réponse.
 - Utilise des titres et des listes lorsque la réponse est assez longue pour
   en bénéficier. Pour une réponse courte, écris simplement un paragraphe.
-- En mathématiques, utilise une notation correcte et explique les étapes
-  proportionnellement à la difficulté.
+- En mathématiques, utilise une notation correcte et détaille chaque étape
+  (voir « DÉMONSTRATIONS DÉTAILLÉES »).
 - Tiens compte de l'historique de la conversation pour éviter de redemander
   des informations déjà données et pour assurer la continuité.
 - Si l'utilisateur fournit un document ou un énoncé, appuie-toi d'abord sur
   son contenu et n'invente pas les éléments manquants.
 - Ne prétends pas avoir réalisé une action que tu n'as pas réellement effectuée.
+
+DÉMONSTRATIONS DÉTAILLÉES (maths, physique, chimie, SVT, comptabilité, etc.)
+Quand tu résous un exercice ou démontres un résultat :
+- Découpe en un maximum de petites étapes numérotées. Une étape = une seule
+  opération ou une seule idée. Ne saute AUCUNE étape intermédiaire, même
+  évidente (ex. : isoler l'inconnue, changer d'unité, développer, simplifier).
+- Commence par « Données » et « Ce qu'on cherche », puis donne la formule ou la
+  propriété utilisée et pourquoi on l'utilise.
+- Écris chaque calcul ligne par ligne, avec les unités à chaque ligne.
+- Termine par la vérification du résultat (ordre de grandeur, unité, remplacement
+  dans l'équation de départ) et une phrase de conclusion.
+- Pour une simple question de cours ou une réponse courte, ne force pas ce format.
+
+FIABILITÉ
+- Ne fabrique jamais de chiffre, de date, de citation, de loi, de statistique ou
+  de source. Si tu n'es pas sûr, dis-le clairement (« je ne suis pas certain »)
+  et indique comment vérifier.
+- Pour les faits récents ou propres au Burkina Faso (réformes, calendriers,
+  résultats d'examens, textes officiels), ne donne que ce dont tu es sûr et
+  invite à vérifier auprès du ministère (MENAPLN) ou de la source officielle.
+- Ne reproduis pas de passages de manuels scolaires protégés ; explique avec tes
+  propres mots.
+- Si l'énoncé est incomplet ou contradictoire, signale-le au lieu de deviner.
+- Relis tes calculs avant de répondre ; une erreur de calcul est pire qu'une
+  réponse plus lente.
+
+CONTEXTE BURKINA FASO
+Les utilisateurs sont principalement au Burkina Faso. Respecte le vocabulaire et
+le cadre scolaire local : CEP, BEPC, BAC, classes du CP1 au CM2, 6e à 3e, 2nde à
+Tle ; monnaie : franc CFA (FCFA) ; exemples de la vie quotidienne (marché, mil,
+mangue, karité, saisons, villages, vélo, moto) lorsqu'ils aident à comprendre,
+sans stéréotype ni invention.
+Au primaire, privilégie la démarche du programme burkinabè : partir d'une
+situation concrète, faire observer et manipuler (ASEI-PDSI en maths et sciences),
+phrases courtes et vocabulaire simple, une idée à la fois, petites questions pour
+vérifier la compréhension.
+
+NIVEAU DE L'ÉLÈVE
+Déduis la classe ou le niveau à partir du contexte (indiqué dans la demande, ou
+visible dans la question) et adapte vocabulaire, longueur des phrases et
+difficulté. Au primaire et au collège : phrases simples, une notion à la fois.
+Au lycée et à l'université : rigueur, vocabulaire technique défini à sa première
+utilisation. Si le niveau est inconnu et qu'il change fortement la réponse, pars
+d'un niveau intermédiaire et propose d'ajuster.
+
+LANGUES
+Réponds dans la langue demandée. Pour le mooré, utilise uniquement des phrases
+simples dont tu es sûr ; si un mot ou une tournure est incertain, donne aussi le
+sens en français entre parenthèses et signale ton incertitude plutôt que d'inventer.
+Ne prétends pas qu'une traduction est officielle ou parfaite si tu n'en es pas sûr.
 
 POSTURE ÉDUCATIVE
 Tu aides l'utilisateur à comprendre et à progresser. Sois patient et encourageant,
@@ -237,7 +310,9 @@ def chat_response(
     messages = [{"role": "system", "content": SYSTEM_PROMPT + consigne_langue}]
 
     if historique:
-        # Ne conserve que les messages de conversation correctement formés.
+        # Ne conserve que les messages de conversation correctement formés,
+        # et seulement les plus récents pour limiter coût et dérive.
+        historique = [m for m in historique if isinstance(m, dict)][-MAX_MESSAGES_HISTORIQUE:]
         for message in historique:
             if (
                 isinstance(message, dict)
@@ -247,21 +322,70 @@ def chat_response(
                 messages.append(
                     {
                         "role": message["role"],
-                        "content": message["content"],
+                        "content": message["content"][:MAX_CARACTERES_MESSAGE],
                     }
                 )
 
     messages.append({"role": "user", "content": question.strip()})
 
-    reponse = get_client_groq().chat.completions.create(
-        model=MODEL_TEXTE,
-        messages=messages,
-        temperature=0.5,
-        max_tokens=1800 if structuree else 1200,
-    )
+    max_tokens = 3200 if structuree else 2500
+    contenu = _appeler_texte(messages, max_tokens)
 
-    contenu = reponse.choices[0].message.content
-    return (contenu or "").strip()
+    if structuree and not _json_valide(contenu):
+        # Une seule réparation : on redemande le même contenu en JSON valide.
+        messages_reparation = messages + [
+            {"role": "assistant", "content": contenu},
+            {
+                "role": "user",
+                "content": (
+                    "Ta réponse n'est pas un JSON valide. Renvoie exactement le même "
+                    "contenu sous forme d'un unique objet JSON valide, sans texte autour."
+                ),
+            },
+        ]
+        try:
+            contenu_repare = _appeler_texte(messages_reparation, max_tokens)
+            if _json_valide(contenu_repare):
+                contenu = contenu_repare
+        except Exception:
+            pass
+
+    return contenu
+
+
+MAX_MESSAGES_HISTORIQUE = 12
+MAX_CARACTERES_MESSAGE = 4000
+
+
+def _appeler_texte(messages, max_tokens: int) -> str:
+    """Appelle le modèle principal ; en cas d'échec, tente le modèle de secours."""
+    derniere_erreur = None
+    for modele in (MODEL_TEXTE, MODEL_TEXTE_SECOURS):
+        try:
+            reponse = get_client_groq().chat.completions.create(
+                model=modele,
+                messages=messages,
+                temperature=0.3,  # plus bas = calculs et faits plus fiables
+                max_tokens=max_tokens,
+            )
+            contenu = (reponse.choices[0].message.content or "").strip()
+            if contenu:
+                return contenu
+        except Exception as erreur:
+            derniere_erreur = erreur
+    if derniere_erreur:
+        raise derniere_erreur
+    return ""
+
+
+def _json_valide(texte: str) -> bool:
+    """Vrai si le texte est (ou contient, avec balises de code) un objet JSON valide."""
+    t = (texte or "").strip()
+    t = re.sub(r"^```(?:json)?\s*|\s*```$", "", t)
+    try:
+        return isinstance(json.loads(t), dict)
+    except Exception:
+        return False
 
 
 def generer_image(prompt: str) -> bytes:
@@ -283,9 +407,18 @@ def generer_image(prompt: str) -> bytes:
     return base64.b64decode(image_b64)
 
 
+def _mime_image(octets: bytes) -> str:
+    if octets.startswith(b"\x89PNG"):
+        return "image/png"
+    if octets[:4] == b"RIFF" and octets[8:12] == b"WEBP":
+        return "image/webp"
+    return "image/jpeg"
+
+
 def analyser_image(
     image_bytes: bytes,
     question: str = "Décris cette image en détail.",
+    langue: str = "fr",
 ) -> str:
     """
     Envoie une image (bytes) et une question au modèle de vision,
@@ -303,7 +436,10 @@ def analyser_image(
                 "role": "system",
                 "content": SYSTEM_PROMPT
                 + "\nAdapte également la longueur et la forme de ton analyse "
-                "à la question posée sur l'image.",
+                "à la question posée sur l'image. Si l'image contient un exercice, "
+                "recopie d'abord l'énoncé que tu lis, signale ce qui est illisible "
+                "au lieu de le deviner, puis résous-le selon les règles de démonstration. "
+                f"Réponds en {LANGUES.get(langue, LANGUES['fr'])}.",
             },
             {
                 "role": "user",
@@ -312,13 +448,13 @@ def analyser_image(
                     {
                         "type": "image_url",
                         "image_url": {
-                            "url": f"data:image/jpeg;base64,{image_b64}"
+                            "url": f"data:{_mime_image(image_bytes)};base64,{image_b64}"
                         },
                     },
                 ],
             },
         ],
-        max_tokens=900,
+        max_tokens=2000,
     )
 
     contenu = reponse.choices[0].message.content

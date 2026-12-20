@@ -253,11 +253,13 @@ def chat_response(
     statut: str = "eleve",
 ) -> str:
     """
-    structuree = False  # le mode Définition / Explications / Exemples est désactivé
     
     Envoie une question et un historique optionnel au modèle, puis renvoie
     la réponse dans la langue demandée.
 
+    structuree = False  # le mode Définition / Explications / Exemples est désactivé
+    
+    
     historique : liste de messages au format
                  [{"role": "user"/"assistant", "content": "..."}]
     langue : code de langue ("fr", "en", "moore")

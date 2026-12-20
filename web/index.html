@@ -678,8 +678,18 @@
   <div class="modale-compte">
     <button type="button" class="fermer-modale" id="fermer-modale-compte">✕</button>
     <h2 id="titre-modale-compte">Se connecter</h2>
+
+    <div class="compte-onglets" id="compte-onglets" role="tablist">
+    <button type="button" class="compte-onglet actif" data-mode="connexion" role="tab">Se connecter</button>
+    <button type="button" class="compte-onglet" data-mode="inscription" role="tab">S'inscrire</button>
+    </div>
+    <p class="compte-aide" id="compte-aide"></p>
+    
     <input type="email" id="compte-champ-email" placeholder="Adresse email" autocomplete="email">
     <input type="password" id="compte-champ-mdp" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password">
+    <input type="password" id="compte-champ-mdp2" class="CLASSE_DU_CHAMP_MDP" hidden>
+    <label class="compte-afficher"><input type="checkbox" id="compte-afficher"> Afficher le mot de passe</label>
+    <button type="button" class="compte-lien" id="compte-oubli">Mot de passe oublié ?</button>
     <button type="button" class="bouton-envoyer" id="compte-bouton-valider">Se connecter</button>
     <p class="compte-message" id="compte-message"></p>
     <button type="button" class="lien-bascule" id="compte-mdp-oublie">Mot de passe oublié ?</button>

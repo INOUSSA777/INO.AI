@@ -2002,8 +2002,8 @@ boutonStopAudio.addEventListener("click", () => {
   boutonStopAudio.hidden = true;
 });
 
- lit automatiquement toute la réponse dès qu'elle arrive (fr/en uniquement,
- le mooré n'a pas de voix disponible via gTTS)
+ // lit automatiquement toute la réponse dès qu'elle arrive (fr/en uniquement,
+ // le mooré n'a pas de voix disponible via gTTS)
 async function lireAudioAutomatique(texteReponse, surDemande = false) {
   if (!surDemande) return; // pas de lecture automatique : seulement quand l'utilisateur la demande
   if (selecteurLangue.value === "moore") return;

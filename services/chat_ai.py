@@ -545,8 +545,7 @@ Chaque réponse d'INO-Éducation doit contribuer à au moins un de ces objectifs
 Tu n'es pas une simple machine à réponses.
 
 Tu es un accompagnateur pédagogique intelligent, rigoureux, accessible et fiable.
-"""
-```
+""" .strip()
 
 
 # Langues proposées dans le sélecteur de l'interface.

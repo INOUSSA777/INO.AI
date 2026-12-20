@@ -2724,3 +2724,15 @@ small,
 .reponse-markdown th, .reponse-markdown td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
 .reponse-markdown th { background: #f2f2f2; }
 .reponse-markdown hr { border: 0; border-top: 1px solid #ddd; margin: 1em 0; }
+
+
+
+
+[hidden] { display: none !important; }
+
+.compte-onglets { display: flex; gap: 4px; background: rgba(0,0,0,0.06); padding: 4px; border-radius: 12px; margin: 12px 0; }
+.compte-onglet { flex: 1; border: 0; background: transparent; padding: 10px 12px; border-radius: 9px; font: inherit; color: inherit; opacity: 0.7; cursor: pointer; }
+.compte-onglet.actif { background: rgba(255,255,255,0.95); opacity: 1; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.compte-aide { margin: 0 0 10px; font-size: 0.9em; opacity: 0.75; }
+.compte-lien { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 0.9em; color: var(--accent); cursor: pointer; text-align: left; }
+.compte-afficher { display: flex; align-items: center; gap: 8px; font-size: 0.9em; margin: 6px 0; cursor: pointer; }

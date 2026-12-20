@@ -253,18 +253,13 @@ def chat_response(
     statut: str = "eleve",
 ) -> str:
     """
-    
     Envoie une question et un historique optionnel au modèle, puis renvoie
-    la réponse dans la langue demandée.
+    la réponse en Markdown dans la langue demandée.
 
-    structuree = False  # le mode Définition / Explications / Exemples est désactivé
-    
-    
     historique : liste de messages au format
                  [{"role": "user"/"assistant", "content": "..."}]
     langue : code de langue ("fr", "en", "moore")
-    structuree : si True, conserve le format JSON attendu par le frontend.
-                 Les rubriques inutiles peuvent rester vides.
+    structuree : ignoré (le mode Définition / Explications / Exemples est désactivé)
     statut : "eleve" / "enseignant" / "fonctionnaire"
     """
     if not isinstance(question, str) or not question.strip():
@@ -273,13 +268,10 @@ def chat_response(
     nom_langue = LANGUES.get(langue, LANGUES["fr"])
 
     consigne_langue = (
-        f"\nRéponds impérativement en {nom_langue}, quelle que soit la langue "
+        f"\n\nRéponds impérativement en {nom_langue}, quelle que soit la langue "
         "utilisée dans la question. "
         f"\n{INSTRUCTIONS_STATUT.get(statut, INSTRUCTIONS_STATUT['eleve'])}"
     )
-
-    if structuree:
-        consigne_langue += CONSIGNE_STRUCTURE
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT + consigne_langue}]
 
@@ -289,8 +281,7 @@ def chat_response(
         historique = [m for m in historique if isinstance(m, dict)][-MAX_MESSAGES_HISTORIQUE:]
         for message in historique:
             if (
-                isinstance(message, dict)
-                and message.get("role") in ("user", "assistant")
+                message.get("role") in ("user", "assistant")
                 and isinstance(message.get("content"), str)
             ):
                 messages.append(
@@ -302,32 +293,7 @@ def chat_response(
 
     messages.append({"role": "user", "content": question.strip()})
 
-    max_tokens = 3200 if structuree else 2500
-    contenu = _appeler_texte(messages, max_tokens)
-
-    if structuree and not _json_valide(contenu):
-        # Une seule réparation : on redemande le même contenu en JSON valide.
-        messages_reparation = messages + [
-            {"role": "assistant", "content": contenu},
-            {
-                "role": "user",
-                "content": (
-                    "Ta réponse n'est pas un JSON valide. Renvoie exactement le même "
-                    "contenu sous forme d'un unique objet JSON valide, sans texte autour."
-                ),
-            },
-        ]
-        try:
-            contenu_repare = _appeler_texte(messages_reparation, max_tokens)
-            if _json_valide(contenu_repare):
-                contenu = contenu_repare
-        except Exception:
-            pass
-
-    if structuree:
-        contenu = _json_incomplet_en_texte(contenu)
-
-    return contenu
+    return _appeler_texte(messages, 5000)
 
 
 def _json_incomplet_en_texte(contenu: str) -> str:

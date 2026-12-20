@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -253,11 +253,15 @@ def inscription(donnees: IdentifiantsCompte):
 @app.post("/api/auth/connexion")
 def connexion(donnees: IdentifiantsCompte):
     try:
-        resultat = auth_service.connecter(donnees.email, donnees.mot_de_passe)
-        return resultat
+        return auth_service.connecter(donnees.email, donnees.mot_de_passe)
     except Exception as erreur:
-        raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect.")
-
+        print("Erreur de connexion :", repr(erreur))  # visible dans les logs Vercel
+        message = str(erreur).lower()
+        if "not confirmed" in message:
+            raise HTTPException(status_code=403, detail="Confirme d'abord ton adresse e-mail (regarde aussi les spams).")
+        if "invalid login credentials" in message or "invalid credentials" in message:
+            raise HTTPException(status_code=401, detail="Email ou mot de passe incorrect.")
+        raise HTTPException(status_code=500, detail="Le serveur n'arrive pas à se connecter. Réessaie dans un instant.")
 
 @app.post("/api/auth/rafraichir")
 def rafraichir(donnees: JetonRafraichissement):
@@ -304,7 +308,7 @@ def verifier_code(donnees: CodeReinitialisation):
 
 
 @app.get("/api/profil")
-def profil(authorization: str = ""):
+def profil(authorization: str = Header("")):
     """Renvoie le profil réel (points, série) de l'utilisateur connecté."""
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
@@ -317,7 +321,7 @@ def profil(authorization: str = ""):
 
 
 @app.post("/api/profil/activite")
-def enregistrer_activite_profil(donnees: ActiviteAEnregistrer, authorization: str = ""):
+def enregistrer_activite_profil(donnees: ActiviteAEnregistrer, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -332,7 +336,7 @@ def enregistrer_activite_profil(donnees: ActiviteAEnregistrer, authorization: st
 
 
 @app.get("/api/profil/maitrise")
-def maitrise_route(classe: str = "", authorization: str = ""):
+def maitrise_route(classe: str = "", authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -344,7 +348,7 @@ def maitrise_route(classe: str = "", authorization: str = ""):
 
 
 @app.post("/api/fiches/generer")
-def generer_fiches_route(donnees: GenererFiches, authorization: str = ""):
+def generer_fiches_route(donnees: GenererFiches, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -358,7 +362,7 @@ def generer_fiches_route(donnees: GenererFiches, authorization: str = ""):
 
 
 @app.get("/api/fiches/a-reviser")
-def fiches_a_reviser_route(matiere: str = "", classe: str = "", authorization: str = ""):
+def fiches_a_reviser_route(matiere: str = "", classe: str = "", authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -370,7 +374,7 @@ def fiches_a_reviser_route(matiere: str = "", classe: str = "", authorization: s
 
 
 @app.post("/api/fiches/{id_fiche}/repondre")
-def repondre_fiche_route(id_fiche: str, donnees: ReponseFiche, authorization: str = ""):
+def repondre_fiche_route(id_fiche: str, donnees: ReponseFiche, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -382,7 +386,7 @@ def repondre_fiche_route(id_fiche: str, donnees: ReponseFiche, authorization: st
 
 
 @app.get("/api/profil/historique")
-def historique_profil(authorization: str = ""):
+def historique_profil(authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -397,7 +401,7 @@ def historique_profil(authorization: str = ""):
 
 
 @app.get("/api/profil/badges")
-def badges_route(authorization: str = ""):
+def badges_route(authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -409,7 +413,7 @@ def badges_route(authorization: str = ""):
 
 
 @app.post("/api/profil/classement-parametres")
-def classement_parametres_route(donnees: ParametresClassement, authorization: str = ""):
+def classement_parametres_route(donnees: ParametresClassement, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -421,7 +425,7 @@ def classement_parametres_route(donnees: ParametresClassement, authorization: st
 
 
 @app.get("/api/classement")
-def classement_route(classe: str, authorization: str = ""):
+def classement_route(classe: str, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -433,7 +437,7 @@ def classement_route(classe: str, authorization: str = ""):
 
 
 @app.get("/api/enseignant/stats")
-def enseignant_stats_route(authorization: str = ""):
+def enseignant_stats_route(authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -445,7 +449,7 @@ def enseignant_stats_route(authorization: str = ""):
 
 
 @app.post("/api/devoirs")
-def assigner_devoir_route(donnees: DevoirAAssigner, authorization: str = ""):
+def assigner_devoir_route(donnees: DevoirAAssigner, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -460,7 +464,7 @@ def assigner_devoir_route(donnees: DevoirAAssigner, authorization: str = ""):
 
 
 @app.get("/api/devoirs/classe")
-def devoirs_classe_route(classe: str, authorization: str = ""):
+def devoirs_classe_route(classe: str, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -476,7 +480,7 @@ def devoirs_classe_route(classe: str, authorization: str = ""):
 
 
 @app.get("/api/devoirs/assignes")
-def devoirs_assignes_route(authorization: str = ""):
+def devoirs_assignes_route(authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -488,7 +492,7 @@ def devoirs_assignes_route(authorization: str = ""):
 
 
 @app.post("/api/devoirs/{id_devoir}/fait")
-def devoir_fait_route(id_devoir: str, donnees: DevoirFait, authorization: str = ""):
+def devoir_fait_route(id_devoir: str, donnees: DevoirFait, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -506,7 +510,7 @@ def cle_publique_notifications():
 
 
 @app.post("/api/notifications/abonnement")
-def abonnement_notifications_route(donnees: AbonnementPush, authorization: str = ""):
+def abonnement_notifications_route(donnees: AbonnementPush, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -518,7 +522,7 @@ def abonnement_notifications_route(donnees: AbonnementPush, authorization: str =
 
 
 @app.post("/api/notifications/test")
-def notification_test_route(authorization: str = ""):
+def notification_test_route(authorization: str = Header("")):
     """Envoie une vraie notification de test, pour vérifier que ça fonctionne."""
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
@@ -533,7 +537,7 @@ def notification_test_route(authorization: str = ""):
 
 
 @app.post("/api/videos/lien")
-def ajouter_video_lien_route(donnees: VideoLien, authorization: str = ""):
+def ajouter_video_lien_route(donnees: VideoLien, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -550,7 +554,7 @@ async def ajouter_video_fichier_route(
     matiere: str = Form(...),
     classe: str = Form(...),
     titre: str = Form(...),
-    authorization: str = "",
+    authorization: str = Header(""),
 ):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
@@ -575,7 +579,7 @@ def lister_videos_route(matiere: str = "", classe: str = ""):
 
 
 @app.post("/api/exercices")
-def ajouter_exercice_route(donnees: ExerciceAAjouter, authorization: str = ""):
+def ajouter_exercice_route(donnees: ExerciceAAjouter, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:
@@ -612,7 +616,7 @@ async def partager_document(
     nom: str = Form(...),
     categorie: str = Form(...),
     concours: str = Form(""),
-    authorization: str = "",
+    authorization: str = Header(""),
 ):
     """Uploader un document dans la bibliothèque partagée — réservé aux utilisateurs connectés."""
     jeton = authorization.replace("Bearer ", "")
@@ -637,7 +641,7 @@ async def partager_document(
 
 
 @app.delete("/api/bibliotheque/documents/{id_document}")
-def retirer_document(id_document: str, authorization: str = ""):
+def retirer_document(id_document: str, authorization: str = Header("")):
     jeton = authorization.replace("Bearer ", "")
     utilisateur = auth_service.utilisateur_depuis_jeton(jeton)
     if not utilisateur:

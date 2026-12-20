@@ -2004,21 +2004,21 @@ boutonStopAudio.addEventListener("click", () => {
 
 // lit automatiquement toute la réponse dès qu'elle arrive (fr/en uniquement,
 // le mooré n'a pas de voix disponible via gTTS)
-async function lireAudioAutomatique(texteReponse) {
-  if (selecteurLangue.value === "moore") return;
-  try {
-    const res = await fetch("/api/parler", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texte: texteReponse, langue: selecteurLangue.value }),
+//async function lireAudioAutomatique(texteReponse) {
+//  if (selecteurLangue.value === "moore") return;
+//  try {
+//    const res = await fetch("/api/parler", {
+//      method: "POST",
+//      headers: { "Content-Type": "application/json" },
+//      body: JSON.stringify({ texte: texteReponse, langue: selecteurLangue.value }),
     });
-    if (!res.ok) return;
-    const blob = await res.blob();
-    jouerAudio(blob);
-  } catch {
+//    if (!res.ok) return;
+//    const blob = await res.blob();
+//    jouerAudio(blob);
+//  } catch {
     // audio best-effort : en cas d'échec, le texte reste affiché normalement
-  }
-}
+//  }
+//}
 
 // écoute déléguée : clic sur un bouton audio de phrase, dans le fil OU les écrans dédiés
 document.body.addEventListener("click", async (e) => {

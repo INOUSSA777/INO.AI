@@ -3214,7 +3214,7 @@ async function lancerLectureMaitre(texte) {
     audioMaitre.onplay = () => avatarEl && avatarEl.classList.add("parle");
     audioMaitre.onpause = () => avatarEl && avatarEl.classList.remove("parle");
     audioMaitre.onended = () => avatarEl && avatarEl.classList.remove("parle");
-    audioMaitre.play();
+    //audioMaitre.play();
   } catch {
     // lecture audio best-effort : le texte reste lisible même en cas d'échec
   }

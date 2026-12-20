@@ -2716,3 +2716,11 @@ small,
 .texte-secondaire {
     color: #666666;
 }
+.reponse-markdown h1 { font-size: 1.4em; margin: 0.6em 0 0.4em; }
+.reponse-markdown h2 { font-size: 1.2em; margin: 1em 0 0.4em; }
+.reponse-markdown h3 { font-size: 1.05em; margin: 0.8em 0 0.3em; }
+.reponse-markdown p, .reponse-markdown ul, .reponse-markdown ol { margin: 0.5em 0; }
+.reponse-markdown table { border-collapse: collapse; width: 100%; margin: 12px 0; display: block; overflow-x: auto; }
+.reponse-markdown th, .reponse-markdown td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+.reponse-markdown th { background: #f2f2f2; }
+.reponse-markdown hr { border: 0; border-top: 1px solid #ddd; margin: 1em 0; }

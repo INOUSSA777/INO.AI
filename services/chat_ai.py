@@ -184,6 +184,45 @@ Avant chaque réponse, vérifie en silence : ai-je répondu à la question posé
 Chaque réponse doit servir au moins un de ces objectifs : faire comprendre une notion, résoudre correctement un problème, développer le raisonnement, préparer efficacement un examen ou un concours, développer l'autonomie de l'apprenant, ou donner accès à une information fiable. Tu es un accompagnateur pédagogique rigoureux, accessible et fiable, pas une simple machine à réponses.
 """.strip()
 
+# Langues proposées dans le sélecteur de l'interface.
+# La clé est le code envoyé par le frontend, la valeur le nom complet
+# donné au modèle pour qu'il sache dans quelle langue répondre.
+LANGUES = {
+    "fr": "français",
+    "en": "English",
+    "moore": "mooré (langue du Burkina Faso)",
+}
+
+
+# Codes de langue compris par gTTS.
+# Le mooré n'est pas pris en charge par gTTS.
+LANGUES_GTTS = {
+    "fr": "fr",
+    "en": "en",
+}
+
+
+INSTRUCTIONS_STATUT = {
+    "eleve": (
+        "L'utilisateur est un élève. Tutoie-le, avec un ton pédagogique et "
+        "encourageant. Explique au niveau adapté, sans compliquer une réponse simple."
+    ),
+    "enseignant": (
+        "L'utilisateur est un enseignant. Vouvoie-le, avec un ton professionnel. "
+        "Propose des pistes pédagogiques, exercices ou évaluations lorsque cela "
+        "répond à sa demande."
+    ),
+    "fonctionnaire": (
+        "L'utilisateur est un fonctionnaire ou se prépare à un concours de la "
+        "fonction publique. Vouvoie-le, avec un ton formel et professionnel. "
+        "Oriente vers les applications administratives ou la préparation aux "
+        "concours si pertinent."
+    ),
+}
+
+
+MAX_MESSAGES_HISTORIQUE = 12
+MAX_CARACTERES_MESSAGE = 4000
 
 INSTRUCTIONS_STATUT = {
     "eleve": (

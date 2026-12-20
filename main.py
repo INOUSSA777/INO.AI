@@ -244,9 +244,10 @@ async def importer_pdf(fichier: UploadFile = File(...)):
 @app.post("/api/auth/inscription")
 def inscription(donnees: IdentifiantsCompte):
     try:
-        resultat = auth_service.inscrire(donnees.email, donnees.mot_de_passe)
-        return resultat
+        return auth_service.inscrire(donnees.email, donnees.mot_de_passe)
     except Exception as erreur:
+        import traceback
+        traceback.print_exc()  # affiche la ligne exacte du problème dans les logs
         raise HTTPException(status_code=400, detail=str(erreur))
 
 

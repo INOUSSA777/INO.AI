@@ -4474,45 +4474,162 @@ const boutonValiderCompte = document.getElementById("compte-bouton-valider");
 const compteMessage = document.getElementById("compte-message");
 const compteBascule = document.getElementById("compte-bascule");
 
-let modeModaleCompte = "connexion"; // ou "inscription"
+
+
+
+let modeModaleCompte = "connexion"; // "connexion" | "inscription" | "oubli" | "nouveau"
+let jetonRecuperation = null; // jeton reçu par e-mail pour choisir un nouveau mot de passe
+
+const blocOnglets = document.getElementById("compte-onglets");
+const ongletsCompte = document.querySelectorAll(".compte-onglet");
+const aideCompte = document.getElementById("compte-aide");
+const champMdp2 = document.getElementById("compte-champ-mdp2");
+const caseAfficher = document.getElementById("compte-afficher");
+const lienOubli = document.getElementById("compte-oubli");
+
+const TITRES_COMPTE = {
+  connexion: "Se connecter",
+  inscription: "Créer un compte",
+  oubli: "Mot de passe oublié",
+  nouveau: "Nouveau mot de passe",
+};
+const BOUTONS_COMPTE = {
+  connexion: "Se connecter",
+  inscription: "Créer mon compte",
+  oubli: "Envoyer le lien",
+  nouveau: "Enregistrer",
+};
+const AIDES_COMPTE = {
+  connexion: "Retrouve ton historique, tes points et ta progression.",
+  inscription: "Crée un compte gratuit pour sauvegarder ta progression.",
+  oubli: "Entre ton e-mail : on t'envoie un lien pour choisir un nouveau mot de passe.",
+  nouveau: "Choisis un nouveau mot de passe (6 caractères minimum).",
+};
+const ROUTES_COMPTE = {
+  connexion: "/api/auth/connexion",
+  inscription: "/api/auth/inscription",
+  oubli: "/api/auth/mot-de-passe-oublie",
+  nouveau: "/api/auth/nouveau-mot-de-passe",
+};
+
+function reglerModeCompte(mode) {
+  modeModaleCompte = mode;
+  const connexion = mode === "connexion";
+  const inscription = mode === "inscription";
+  const oubli = mode === "oubli";
+  const nouveau = mode === "nouveau";
+
+  titreModaleCompte.textContent = TITRES_COMPTE[mode];
+  boutonValiderCompte.textContent = BOUTONS_COMPTE[mode];
+  aideCompte.textContent = AIDES_COMPTE[mode];
+
+  blocOnglets.hidden = oubli || nouveau;
+  ongletsCompte.forEach((o) => {
+    const actif = o.dataset.mode === mode;
+    o.classList.toggle("actif", actif);
+    o.setAttribute("aria-selected", actif ? "true" : "false");
+  });
+
+  champEmail.hidden = nouveau;
+  champMdp.hidden = oubli;
+  champMdp2.hidden = !(inscription || nouveau);
+  caseAfficher.parentElement.hidden = oubli;
+  lienOubli.hidden = !connexion;
+
+  compteBascule.hidden = !(oubli || nouveau);
+  compteBascule.textContent = "← Retour à la connexion";
+
+  champEmail.placeholder = "Adresse e-mail";
+  champMdp.placeholder = nouveau ? "Nouveau mot de passe" : "Mot de passe";
+  champMdp2.placeholder = "Confirmer le mot de passe";
+  champMdp.autocomplete = connexion ? "current-password" : "new-password";
+
+  champMdp.type = "password";
+  champMdp2.type = "password";
+  caseAfficher.checked = false;
+  compteMessage.textContent = "";
+  compteMessage.style.color = "var(--erreur)";
+}
 
 function ouvrirModaleCompte(mode) {
-  modeModaleCompte = mode;
-  titreModaleCompte.textContent = mode === "connexion" ? "Se connecter" : "Créer un compte";
-  boutonValiderCompte.textContent = mode === "connexion" ? "Se connecter" : "Créer mon compte";
-  compteBascule.textContent = mode === "connexion" ? "Pas de compte ? Crée-en un" : "Déjà un compte ? Connecte-toi";
-  compteMessage.textContent = "";
+  reglerModeCompte(mode);
   champEmail.value = "";
   champMdp.value = "";
+  champMdp2.value = "";
   fondModaleCompte.hidden = false;
 }
 
 document.getElementById("btn-ouvrir-connexion").addEventListener("click", () => ouvrirModaleCompte("connexion"));
 document.getElementById("fermer-modale-compte").addEventListener("click", () => { fondModaleCompte.hidden = true; });
-compteBascule.addEventListener("click", () => ouvrirModaleCompte(modeModaleCompte === "connexion" ? "inscription" : "connexion"));
+ongletsCompte.forEach((o) => o.addEventListener("click", () => reglerModeCompte(o.dataset.mode)));
+lienOubli.addEventListener("click", () => reglerModeCompte("oubli"));
+compteBascule.addEventListener("click", () => reglerModeCompte("connexion"));
+caseAfficher.addEventListener("change", () => {
+  const type = caseAfficher.checked ? "text" : "password";
+  champMdp.type = type;
+  champMdp2.type = type;
+});
+[champEmail, champMdp, champMdp2].forEach((champ) =>
+  champ.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      boutonValiderCompte.click();
+    }
+  })
+);
+
+function messageCompte(texte, ok) {
+  compteMessage.style.color = ok ? "var(--accent)" : "var(--erreur)";
+  compteMessage.textContent = texte;
+}
 
 boutonValiderCompte.addEventListener("click", async () => {
+  const mode = modeModaleCompte;
   const email = champEmail.value.trim();
   const motDePasse = champMdp.value;
-  if (!email || motDePasse.length < 6) {
-    compteMessage.textContent = "Email valide et mot de passe de 6 caractères minimum requis.";
+
+  // Vérifications avant d'appeler le serveur
+  if ((mode === "connexion" || mode === "inscription" || mode === "oubli") && !/^\S+@\S+\.\S+$/.test(email)) {
+    messageCompte("Entre une adresse e-mail valide.", false);
+    return;
+  }
+  if (mode !== "oubli" && motDePasse.length < 6) {
+    messageCompte("Le mot de passe doit contenir au moins 6 caractères.", false);
+    return;
+  }
+  if ((mode === "inscription" || mode === "nouveau") && motDePasse !== champMdp2.value) {
+    messageCompte("Les deux mots de passe ne sont pas identiques.", false);
     return;
   }
 
-  const route = modeModaleCompte === "connexion" ? "/api/auth/connexion" : "/api/auth/inscription";
-  compteMessage.textContent = "…";
+  let corps;
+  if (mode === "oubli") corps = { email };
+  else if (mode === "nouveau") corps = { jeton: jetonRecuperation, mot_de_passe: motDePasse };
+  else corps = { email, mot_de_passe: motDePasse };
+
+  boutonValiderCompte.disabled = true;
+  messageCompte("…", true);
   try {
-    const res = await fetch(route, {
+    const res = await fetch(ROUTES_COMPTE[mode], {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, mot_de_passe: motDePasse }),
+      body: JSON.stringify(corps),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || "Une erreur est survenue.");
 
+    if (mode === "oubli") {
+      messageCompte("Si un compte existe avec cet e-mail, un lien vient d'être envoyé. Pense à regarder les spams.", true);
+      return;
+    }
+    if (mode === "nouveau") {
+      jetonRecuperation = null;
+      messageCompte("Mot de passe modifié. Tu peux te connecter.", true);
+      setTimeout(() => reglerModeCompte("connexion"), 1500);
+      return;
+    }
     if (data.confirmation_requise) {
-      compteMessage.style.color = "var(--accent)";
-      compteMessage.textContent = "Compte créé — vérifie ta boîte mail pour confirmer avant de te connecter.";
+      messageCompte("Compte créé — vérifie ta boîte mail pour confirmer avant de te connecter.", true);
       return;
     }
 
@@ -4522,10 +4639,26 @@ boutonValiderCompte.addEventListener("click", async () => {
     fondModaleCompte.hidden = true;
     await appliquerEtatConnexion();
   } catch (erreur) {
-    compteMessage.style.color = "var(--erreur)";
-    compteMessage.textContent = erreur.message;
+    messageCompte(erreur.message, false);
+  } finally {
+    boutonValiderCompte.disabled = false;
   }
 });
+
+// Lien reçu par e-mail : https://ton-site/#access_token=...&type=recovery
+function detecterLienRecuperation() {
+  const params = new URLSearchParams(window.location.hash.slice(1));
+  if (params.get("type") === "recovery" && params.get("access_token")) {
+    jetonRecuperation = params.get("access_token");
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    ouvrirModaleCompte("nouveau");
+  }
+}
+detecterLienRecuperation();
+
+
+
+
 
 document.getElementById("btn-deconnexion").addEventListener("click", () => {
   localStorage.removeItem("inous_jeton");

@@ -1628,29 +1628,80 @@ function echapperHtml(texte) {
 // ---------- met en forme une réponse IA : un paragraphe par idée, gras, boutons audio ----------
 // construit le HTML (paragraphes + boutons audio) d'un morceau de texte brut,
 // réutilisé aussi bien par le rendu normal que par le rendu structuré
+// Convertit \[ ... \] et \( ... \) en $$ ... $$ et $ ... $ (filet de sécurité).
+function normaliserMath(t) {
+  return t
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_, m) => "$$" + m + "$$")
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_, m) => "$" + m + "$");
+}
+
+// Transforme le texte en version lisible à voix haute (sans symboles Markdown).
+function texteLisibleAVoixHaute(source) {
+  return source
+    .replace(/\$\$?([^$]+)\$\$?/g, (_, f) =>
+      " " +
+      f
+        .replace(/\\times/g, " fois ")
+        .replace(/\\leq?/g, " inférieur ou égal à ")
+        .replace(/\\geq?/g, " supérieur ou égal à ")
+        .replace(/\\neq/g, " différent de ")
+        .replace(/\\[a-zA-Z]+/g, " ")
+        .replace(/[{}^_\\]/g, " ") +
+      " "
+    )
+    .replace(/[#*_`>|]/g, " ")
+    .replace(/-{3,}/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function blocTexteAvecAudio(texteBrut) {
   const langue = selecteurLangue.value;
-  const lignes = texteBrut.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  const source = normaliserMath(String(texteBrut || ""));
 
-  let html = "";
-  lignes.forEach((ligneBrute) => {
-    const phrasesBrutes = ligneBrute.match(/[^.!?]+[.!?]+(\s+|$)|[^.!?]+$/g) || [ligneBrute];
-    let htmlLigne = "";
-    phrasesBrutes.forEach((phraseBrute) => {
-      const propre = phraseBrute.trim();
-      if (!propre) return;
-      const htmlPhrase = echapperHtml(propre).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-      htmlLigne += htmlPhrase + " ";
-      if (langue !== "moore") {
-        const texteAudio = propre.replace(/\*\*/g, "");
-        const index = bibliothequePhrases.length;
-        bibliothequePhrases.push(texteAudio);
-        htmlLigne += `<button type="button" class="btn-audio-phrase" data-index="${index}" title="🔊">🔊</button> `;
-      }
+  // Sans la bibliothèque Markdown : affichage simple et sûr.
+  if (!window.marked || !window.DOMPurify) {
+    return `<p class="ligne-reponse">${echapperHtml(source)}</p>`;
+  }
+
+  // 1. Mettre les formules de côté pour que le Markdown ne les abîme pas.
+  const formules = [];
+  const sansFormules = source
+    .replace(/\$\$([\s\S]+?)\$\$/g, (_, f) => {
+      formules.push({ f, bloc: true });
+      return `@@F${formules.length - 1}@@`;
+    })
+    .replace(/\$([^$\n]+?)\$/g, (_, f) => {
+      formules.push({ f, bloc: false });
+      return `@@F${formules.length - 1}@@`;
     });
-    html += `<p class="ligne-reponse">${htmlLigne.trim()}</p>`;
+
+  // 2. Markdown vers HTML, puis nettoyage de sécurité.
+  let html = window.DOMPurify.sanitize(
+    window.marked.parse(sansFormules, { gfm: true, breaks: false })
+  );
+
+  // 3. Remettre les formules, dessinées par KaTeX.
+  html = html.replace(/@@F(\d+)@@/g, (_, i) => {
+    const { f, bloc } = formules[Number(i)];
+    try {
+      return window.katex.renderToString(f, { displayMode: bloc, throwOnError: false });
+    } catch (e) {
+      return echapperHtml(f);
+    }
   });
-  return html;
+
+  // 4. Un seul bouton audio pour tout le message.
+  let boutonAudio = "";
+  if (langue !== "moore") {
+    const index = bibliothequePhrases.length;
+    bibliothequePhrases.push(texteLisibleAVoixHaute(source));
+    boutonAudio =
+      `<div class="audio-message"><button type="button" class="btn-audio-phrase" ` +
+      `data-index="${index}" title="Écouter">🔊</button></div>`;
+  }
+
+  return `<div class="reponse-markdown">${html}</div>${boutonAudio}`;
 }
 
 

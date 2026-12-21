@@ -4690,6 +4690,42 @@ async function appliquerEtatConnexion() {
     compteProgresEl.textContent = "";
   }
 }
+
+document.getElementById("compte-google").addEventListener("click", async () => {
+  compteMessage.style.color = "var(--muet)";
+  compteMessage.textContent = "Redirection vers Google…";
+  try {
+    const retour = encodeURIComponent(window.location.origin + "/");
+    const res = await fetch("/api/auth/google?url_retour=" + retour);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Connexion Google indisponible.");
+    window.location.href = data.url;
+  } catch (erreur) {
+    compteMessage.style.color = "var(--erreur)";
+    compteMessage.textContent = erreur.message;
+  }
+});
+
+function terminerConnexionGoogle() {
+  const fragment = new URLSearchParams(window.location.hash.replace("#", ""));
+  const jeton = fragment.get("access_token");
+  const rafraichissement = fragment.get("refresh_token");
+  if (!jeton || !rafraichissement || fragment.get("type") === "recovery") return;
+
+  let email = "";
+  try {
+    const charge = JSON.parse(atob(jeton.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    email = charge.email || "";
+  } catch {
+    // l'e-mail reste vide : l'affichage utilisera un texte par défaut
+  }
+  localStorage.setItem("inous_jeton", jeton);
+  localStorage.setItem("inous_jeton_rafraichissement", rafraichissement);
+  localStorage.setItem("inous_email", email);
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+}
+terminerConnexionGoogle();
+
 appliquerEtatConnexion();
 
 // ============================================================

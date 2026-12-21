@@ -7,6 +7,7 @@ Puis ouvrir :  http://127.0.0.1:8000
 
 import io
 import os
+import urllib.parse
 
 from dotenv import load_dotenv
 

@@ -273,6 +273,17 @@ def rafraichir(donnees: JetonRafraichissement):
         raise HTTPException(status_code=401, detail="Session expirée, reconnecte-toi.")
 
 
+@app.get("/api/auth/google")
+def auth_google(url_retour: str = ""):
+    base = os.getenv("SUPABASE_URL", "").rstrip("/")
+    if not base:
+        raise HTTPException(status_code=500, detail="Supabase n'est pas configuré sur le serveur.")
+    params = {"provider": "google"}
+    if url_retour:
+        params["redirect_to"] = url_retour
+    return {"url": f"{base}/auth/v1/authorize?{urllib.parse.urlencode(params)}"}
+
+
 @app.post("/api/auth/mot-de-passe-oublie")
 def mot_de_passe_oublie(donnees: DemandeReinitialisation):
     try:

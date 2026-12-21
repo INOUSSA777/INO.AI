@@ -2736,3 +2736,15 @@ small,
 .compte-aide { margin: 0 0 10px; font-size: 0.9em; opacity: 0.75; }
 .compte-lien { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 0.9em; color: var(--accent); cursor: pointer; text-align: left; }
 .compte-afficher { display: flex; align-items: center; gap: 8px; font-size: 0.9em; margin: 6px 0; cursor: pointer; }
+
+
+
+
+
+.bouton-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 12px 14px; border: 1px solid #dadce0; border-radius: 12px; background: #fff; color: #3c4043; font: inherit; font-weight: 600; cursor: pointer; }
+.bouton-google:hover { background: #f8f9fa; }
+.compte-separateur { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-size: 0.85em; opacity: 0.6; }
+.compte-separateur::before, .compte-separateur::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: 0.3; }
+
+
+

@@ -251,8 +251,10 @@ def chat_response(
     langue: str = "fr",
     structuree: bool = False,
     statut: str = "eleve",
+    contexte_eleve: str = "",
 ) -> str:
     """
+
     Envoie une question et un historique optionnel au modèle, puis renvoie
     la réponse en Markdown dans la langue demandée.
 
@@ -273,7 +275,11 @@ def chat_response(
         f"\n{INSTRUCTIONS_STATUT.get(statut, INSTRUCTIONS_STATUT['eleve'])}"
     )
 
-    messages = [{"role": "system", "content": SYSTEM_PROMPT + consigne_langue}]
+    texte_systeme = SYSTEM_PROMPT + consigne_langue
+    if contexte_eleve:
+        texte_systeme += "\n\n" + contexte_eleve
+
+    messages = [{"role": "system", "content": texte_systeme}]
 
     if historique:
         # Ne conserve que les messages de conversation correctement formés,
@@ -417,6 +423,7 @@ def analyser_image(
 
     reponse = get_client_openai().chat.completions.create(
         model=MODEL_VISION,
+        
         messages=[
             {
                 "role": "system",

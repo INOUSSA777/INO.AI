@@ -29,6 +29,7 @@ from services import ressources as ressources_service
 from services import revision as revision_service
 from services import devoirs as devoirs_service
 from services import notifications as notifications_service
+from services import memoire_eleve
 
 app = FastAPI(title="INOUS.AI")
 
@@ -160,11 +161,28 @@ def sante():
 
 
 @app.post("/api/chat")
-def chat(message: MessageChat):
+def chat(message: MessageChat, authorization: str = Header("")):
     if not message.question.strip():
         raise HTTPException(status_code=400, detail="La question est vide.")
+
+    # Profil de l'élève (si connecté) : sert à adapter les réponses
+    contexte_eleve = ""
+    jeton = authorization.replace("Bearer ", "").strip()
+    if jeton:
+        try:
+            contexte_eleve = memoire_eleve.construire_contexte(memoire_eleve.lire(jeton))
+        except Exception:
+            contexte_eleve = ""  # sans profil, l'IA répond normalement
+
     try:
-        reponse = chat_ai.chat_response(message.question, message.historique, message.langue, message.structuree, message.statut)
+        reponse = chat_ai.chat_response(
+            message.question,
+            message.historique,
+            message.langue,
+            message.structuree,
+            message.statut,
+            contexte_eleve=contexte_eleve,
+        )
         return {"reponse": reponse}
     except Exception as erreur:
         raise HTTPException(status_code=500, detail=message_public(erreur))
@@ -685,6 +703,52 @@ def assetlinks():
     from fastapi.responses import FileResponse
     chemin = os.path.join(CHEMIN_WEB, ".well-known", "assetlinks.json")
     return FileResponse(chemin, media_type="application/json")
+class MemoireEleveDonnees(BaseModel):
+    prenom: str = ""
+    niveau: str = ""
+    serie: str = ""
+    objectif: str = ""
+    matieres_difficiles: list[str] = []
+    matieres_fortes: list[str] = []
+    style: str = ""
+    notes: str = ""
 
+
+def _jeton(authorization: str) -> str:
+    jeton = authorization.replace("Bearer ", "").strip()
+    if not jeton:
+        raise HTTPException(status_code=401, detail="Connecte-toi pour continuer.")
+    return jeton
+
+
+@app.get("/api/memoire")
+def lire_memoire(authorization: str = Header("")):
+    try:
+        return memoire_eleve.lire(_jeton(authorization))
+    except HTTPException:
+        raise
+    except Exception as erreur:
+        raise HTTPException(status_code=500, detail=message_public(erreur))
+
+
+@app.post("/api/memoire")
+def enregistrer_memoire(donnees: MemoireEleveDonnees, authorization: str = Header("")):
+    try:
+        return memoire_eleve.enregistrer(_jeton(authorization), donnees.model_dump())
+    except HTTPException:
+        raise
+    except Exception as erreur:
+        raise HTTPException(status_code=500, detail=message_public(erreur))
+
+
+@app.delete("/api/memoire")
+def effacer_memoire(authorization: str = Header("")):
+    try:
+        memoire_eleve.effacer(_jeton(authorization))
+        return {"ok": True}
+    except HTTPException:
+        raise
+    except Exception as erreur:
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 app.mount("/", StaticFiles(directory=CHEMIN_WEB, html=True), name="web")

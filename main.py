@@ -8,6 +8,7 @@ Puis ouvrir :  http://127.0.0.1:8000
 import io
 import os
 import urllib.parse
+import traceback
 
 from dotenv import load_dotenv
 
@@ -38,7 +39,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
+def message_public(erreur: Exception) -> str:
+    """Écrit l'erreur complète dans les logs et renvoie un message sans détail technique."""
+    traceback.print_exc()
+    if isinstance(erreur, ValueError):
+        return str(erreur)  # messages volontairement écrits pour l'utilisateur
+    return "Une erreur est survenue. Réessaie dans un instant."
 class MessageChat(BaseModel):
     question: str
     historique: list[dict] = []
@@ -161,7 +167,7 @@ def chat(message: MessageChat):
         reponse = chat_ai.chat_response(message.question, message.historique, message.langue, message.structuree, message.statut)
         return {"reponse": reponse}
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/analyser-image")
@@ -171,7 +177,7 @@ async def analyser_image(fichier: UploadFile = File(...), question: str = "Décr
         reponse = chat_ai.analyser_image(contenu, question)
         return {"reponse": reponse}
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/generer-image")
@@ -183,7 +189,7 @@ def generer_image(donnees: PromptImage):
         image_bytes = chat_ai.generer_image(donnees.prompt)
         return StreamingResponse(io.BytesIO(image_bytes), media_type="image/png")
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/parler")
@@ -206,7 +212,7 @@ def parler(donnees: TexteAParler):
         buffer.seek(0)
         return StreamingResponse(buffer, media_type="audio/mpeg")
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/transcrire")
@@ -217,7 +223,7 @@ async def transcrire(fichier: UploadFile = File(...)):
         texte = chat_ai.transcrire_audio(contenu, fichier.filename or "audio.webm")
         return {"texte": texte}
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/importer-pdf")
@@ -239,7 +245,7 @@ async def importer_pdf(fichier: UploadFile = File(...)):
     except HTTPException:
         raise
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/auth/inscription")
@@ -249,7 +255,7 @@ def inscription(donnees: IdentifiantsCompte):
     except Exception as erreur:
         import traceback
         traceback.print_exc()  # affiche la ligne exacte du problème dans les logs
-        raise HTTPException(status_code=400, detail=str(erreur))
+        raise HTTPException(status_code=400, detail=message_public(erreur))
 
 
 @app.post("/api/auth/connexion")
@@ -291,7 +297,7 @@ def mot_de_passe_oublie(donnees: DemandeReinitialisation):
         auth_service.envoyer_lien_reinitialisation(donnees.email, donnees.url_retour)
         return {"ok": True}
     except Exception as erreur:
-        raise HTTPException(status_code=400, detail=str(erreur))
+        raise HTTPException(status_code=400, detail=message_public(erreur))
 
 
 @app.post("/api/auth/nouveau-mot-de-passe")
@@ -330,7 +336,7 @@ def profil(authorization: str = Header("")):
     try:
         return auth_service.obtenir_profil(utilisateur.id)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/profil/activite")
@@ -345,7 +351,7 @@ def enregistrer_activite_profil(donnees: ActiviteAEnregistrer, authorization: st
             donnees.score, donnees.total, donnees.classe,
         )
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/profil/maitrise")
@@ -357,7 +363,7 @@ def maitrise_route(classe: str = "", authorization: str = Header("")):
     try:
         return profil_service.obtenir_maitrise(utilisateur.id, classe or None)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/fiches/generer")
@@ -371,7 +377,7 @@ def generer_fiches_route(donnees: GenererFiches, authorization: str = Header("")
             utilisateur.id, donnees.matiere, donnees.classe, donnees.sujet, texte_source=donnees.texte_source
         )
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/fiches/a-reviser")
@@ -383,7 +389,7 @@ def fiches_a_reviser_route(matiere: str = "", classe: str = "", authorization: s
     try:
         return revision_service.fiches_a_reviser(utilisateur.id, matiere or None, classe or None)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/fiches/{id_fiche}/repondre")
@@ -395,7 +401,7 @@ def repondre_fiche_route(id_fiche: str, donnees: ReponseFiche, authorization: st
     try:
         return revision_service.repondre_fiche(utilisateur.id, id_fiche, donnees.correct)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/profil/historique")
@@ -410,7 +416,7 @@ def historique_profil(authorization: str = Header("")):
             "stats": profil_service.obtenir_stats(utilisateur.id),
         }
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/profil/badges")
@@ -422,7 +428,7 @@ def badges_route(authorization: str = Header("")):
     try:
         return profil_service.obtenir_badges(utilisateur.id)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/profil/classement-parametres")
@@ -434,7 +440,7 @@ def classement_parametres_route(donnees: ParametresClassement, authorization: st
     try:
         return profil_service.definir_parametres_classement(utilisateur.id, donnees.classe, donnees.visible)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/classement")
@@ -446,7 +452,7 @@ def classement_route(classe: str, authorization: str = Header("")):
     try:
         return profil_service.obtenir_classement(classe, utilisateur.id)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/enseignant/stats")
@@ -458,7 +464,7 @@ def enseignant_stats_route(authorization: str = Header("")):
     try:
         return ressources_service.obtenir_stats_enseignant(utilisateur.id)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/devoirs")
@@ -473,7 +479,7 @@ def assigner_devoir_route(donnees: DevoirAAssigner, authorization: str = Header(
             donnees.choix, donnees.reponse_index, donnees.explication, donnees.date_limite,
         )
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/devoirs/classe")
@@ -489,7 +495,7 @@ def devoirs_classe_route(classe: str, authorization: str = Header("")):
             d["fait"] = d["id"] in faits
         return devoirs
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/devoirs/assignes")
@@ -501,7 +507,7 @@ def devoirs_assignes_route(authorization: str = Header("")):
     try:
         return devoirs_service.lister_devoirs_assignes(utilisateur.id)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/devoirs/{id_devoir}/fait")
@@ -513,7 +519,7 @@ def devoir_fait_route(id_devoir: str, donnees: DevoirFait, authorization: str = 
     try:
         return devoirs_service.marquer_devoir_fait(utilisateur.id, id_devoir, donnees.score, donnees.total)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/notifications/cle-publique")
@@ -531,7 +537,7 @@ def abonnement_notifications_route(donnees: AbonnementPush, authorization: str =
     try:
         return notifications_service.enregistrer_abonnement(utilisateur.id, donnees.abonnement)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/notifications/test")
@@ -558,7 +564,7 @@ def ajouter_video_lien_route(donnees: VideoLien, authorization: str = Header("")
     try:
         return ressources_service.ajouter_video_lien(utilisateur.id, donnees.matiere, donnees.classe, donnees.titre, donnees.url)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/videos/fichier")
@@ -580,7 +586,7 @@ async def ajouter_video_fichier_route(
             fichier.content_type or "video/mp4",
         )
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/videos")
@@ -588,7 +594,7 @@ def lister_videos_route(matiere: str = "", classe: str = ""):
     try:
         return ressources_service.lister_videos(matiere or None, classe or None)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/exercices")
@@ -603,7 +609,7 @@ def ajouter_exercice_route(donnees: ExerciceAAjouter, authorization: str = Heade
             donnees.choix, donnees.reponse_index, donnees.explication,
         )
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/exercices")
@@ -611,7 +617,7 @@ def lister_exercices_route(matiere: str = "", classe: str = ""):
     try:
         return ressources_service.lister_exercices(matiere or None, classe or None)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.get("/api/bibliotheque/documents")
@@ -620,7 +626,7 @@ def lister_documents_partages(categorie: str = "Tous", concours: str = ""):
     try:
         return bibliotheque_service.lister_documents(categorie, concours or None)
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.post("/api/bibliotheque/partager")
@@ -650,7 +656,7 @@ async def partager_document(
         )
         return document
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 @app.delete("/api/bibliotheque/documents/{id_document}")
@@ -663,9 +669,9 @@ def retirer_document(id_document: str, authorization: str = Header("")):
         bibliotheque_service.supprimer_document(id_document, utilisateur.id)
         return {"ok": True}
     except PermissionError as erreur:
-        raise HTTPException(status_code=403, detail=str(erreur))
+        raise HTTPException(status_code=403, detail=message_public(erreur))
     except Exception as erreur:
-        raise HTTPException(status_code=500, detail=str(erreur))
+        raise HTTPException(status_code=500, detail=message_public(erreur))
 
 
 # Sert l'interface (index.html, style.css, script.js) située dans web/

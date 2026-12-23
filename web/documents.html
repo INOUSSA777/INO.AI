@@ -1,425 +1,181 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>INO-Education — Documents par classe</title>
-<style>
-  :root { --vert:#1f7a4d; --vert-clair:#e8f5ee; --encre:#111827; --gris:#6b7280; --bord:#e5e7eb; --fond:#f8f9fa; --rouge:#b42318; --rouge-clair:#fdecea; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--encre); background:var(--fond); line-height:1.45; }
-  header { background:#16241d; color:#fff; padding:14px 16px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-  header a { color:#bfe9d3; text-decoration:none; font-size:14px; }
-  header h1 { font-size:18px; margin:0; }
-  main { max-width:960px; margin:0 auto; padding:16px; }
-  .carte { background:#fff; border:1px solid var(--bord); border-radius:14px; padding:16px; margin-bottom:16px; }
-  .carte h2 { margin:0 0 12px; font-size:16px; }
-  .grille { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
-  label { display:block; font-size:12px; color:var(--gris); margin-bottom:4px; }
-  input, select { width:100%; padding:9px 10px; border:1px solid var(--bord); border-radius:9px; font:inherit; background:#fff; color:var(--encre); }
-  input:focus, select:focus { outline:2px solid var(--vert); outline-offset:0; }
-  button { font:inherit; cursor:pointer; border:1px solid var(--bord); background:#fff; color:var(--encre); border-radius:9px; padding:6px 11px; }
-  button:hover { background:#f3f4f6; }
-  button.danger { color:var(--rouge); border-color:#f3c3be; }
-  button.danger:hover { background:var(--rouge-clair); }
-  .zone { margin-top:14px; border:2px dashed #9ca3af; border-radius:14px; padding:28px 16px; text-align:center; color:var(--gris); cursor:pointer; transition:.15s; }
-  .zone.survol { border-color:var(--vert); background:var(--vert-clair); color:var(--vert); }
-  .zone strong { color:var(--encre); display:block; font-size:15px; margin-bottom:4px; }
-  .envois { list-style:none; padding:0; margin:12px 0 0; font-size:14px; }
-  .envois li { padding:5px 0; border-bottom:1px solid var(--bord); display:flex; gap:8px; }
-  .envois .ok { color:var(--vert); } .envois .ko { color:var(--rouge); }
-  .bandeau { padding:11px 14px; border-radius:10px; margin-bottom:14px; font-size:14px; }
-  .bandeau.info { background:var(--vert-clair); color:#14532d; }
-  .bandeau.erreur { background:var(--rouge-clair); color:var(--rouge); }
-  .groupe h3 { margin:18px 0 6px; font-size:16px; color:#14532d; }
-  .chapitre { margin:10px 0 4px; font-size:13px; font-weight:600; color:var(--gris); text-transform:uppercase; letter-spacing:.03em; }
-  ul.docs { list-style:none; padding:0; margin:0; }
-  li.doc { display:flex; gap:10px; align-items:center; padding:9px 0; border-bottom:1px solid var(--bord); flex-wrap:wrap; }
-  .badge { font-size:11px; font-weight:700; padding:3px 8px; border-radius:99px; background:#eef2ff; color:#3730a3; min-width:78px; text-align:center; }
-  .badge.t-correction { background:#fef3c7; color:#92400e; }
-  .badge.t-exercice { background:#e0f2fe; color:#075985; }
-  .badge.t-annale { background:#fce7f3; color:#9d174d; }
-  .badge.t-fiche { background:#dcfce7; color:#166534; }
-  .badge.t-autre { background:#f3f4f6; color:#374151; }
-  .info-doc { flex:1; min-width:200px; }
-  .info-doc small { display:block; color:var(--gris); font-size:12px; word-break:break-all; }
-  .actions { display:flex; gap:6px; flex-wrap:wrap; }
-  .puces { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
-  .puces[hidden] { display:none; }
-  .puces-matieres-titre { font-size:12px; color:var(--gris); width:100%; }
-  .puce-matiere { border-radius:99px; padding:5px 11px; font-size:13px; }
-  .puce-matiere.actif { background:var(--vert); color:#fff; border-color:var(--vert); }
-  .vide { text-align:center; color:var(--gris); padding:28px 8px; }
-  @media (max-width:560px) { main { padding:12px; } }
-</style>
-</head>
-<body>
-<header>
-  <a href="/">← Retour à l'application</a>
-  <h1>📚 Documents par classe</h1>
-</header>
-<main>
-  <div id="bandeau" class="bandeau" hidden></div>
+/* =============================================================
+   INO-Education — Cours et documents de la classe (panneau élève)
+   À charger APRÈS script.js. Affiche les documents déposés par
+   l'administrateur (page /documents.html) pour la classe choisie.
+   ============================================================= */
+(function () {
+  "use strict";
 
-  <!-- Réservé à l'administrateur -->
-  <section id="panneau-admin" class="carte" hidden>
-    <h2>Ajouter des documents</h2>
-    <div class="grille">
-      <div><label for="f-classe">Classe *</label>
-        <select id="f-classe">
-          <option value="">Choisir…</option>
-          <optgroup label="Primaire">
-            <option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option>
-          </optgroup>
-          <optgroup label="Secondaire">
-            <option>6e</option><option>5e</option><option>4e</option><option>3e</option>
-            <option>2nde</option><option>1ère</option><option>Terminale</option>
-          </optgroup>
-        </select></div>
-      <div><label for="f-serie">Série (vide = toutes)</label>
-        <input id="f-serie" list="liste-series" placeholder="ex : D"></div>
-      <div><label for="f-matiere">Matière *</label>
-        <input id="f-matiere" list="liste-matieres" placeholder="ex : Mathématiques"></div>
-      <div><label for="f-chapitre">Chapitre</label>
-        <input id="f-chapitre" placeholder="ex : 01 Limites et continuité"></div>
-      <div><label for="f-type">Type *</label>
-        <select id="f-type">
-          <option value="cours">Cours</option>
-          <option value="exercice">Exercices</option>
-          <option value="correction">Correction</option>
-          <option value="annale">Annale (sujet)</option>
-          <option value="fiche">Fiche de révision</option>
-          <option value="autre">Autre</option>
-        </select></div>
-      <div><label for="f-examen">Examen (optionnel)</label>
-        <input id="f-examen" list="liste-examens" placeholder="ex : BAC"></div>
-      <div><label for="f-annee">Année (optionnel)</label>
-        <input id="f-annee" type="number" min="1900" max="2100" placeholder="ex : 2023"></div>
-    </div>
-    <div id="puces-matieres" class="puces" hidden></div>
-    <datalist id="liste-series"><option>A</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></datalist>
-    <datalist id="liste-matieres"><option>Mathématiques</option><option>Physique-Chimie</option><option>SVT</option><option>Français</option><option>Philosophie</option><option>Histoire-Géographie</option><option>Anglais</option><option>Informatique</option><option>Économie</option></datalist>
-    <datalist id="liste-examens"><option>CEP</option><option>BEPC</option><option>BAC</option></datalist>
+  const LIBELLES = { cours: "Cours", exercice: "Exercices", correction: "Corrections", annale: "Annales", fiche: "Fiches", autre: "Autres" };
+  const LIBELLES_UN = { cours: "Cours", exercice: "Exercice", correction: "Correction", annale: "Annale", fiche: "Fiche", autre: "Autre" };
+  const ICONES = { cours: "📘", exercice: "📝", correction: "✅", annale: "🎓", fiche: "📇", autre: "📄" };
+  const ORDRE_TYPES = ["cours", "exercice", "correction", "annale", "fiche", "autre"];
 
-    <div id="zone" class="zone" tabindex="0">
-      <strong>Glisse tes fichiers ici</strong>
-      ou clique pour les choisir (PDF, Word, images… jusqu'à 50 Mo par fichier)
-    </div>
-    <input id="entree-fichiers" type="file" multiple hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.jpg,.jpeg,.png">
-    <ul id="envois" class="envois"></ul>
-  </section>
+  let docsClasse = [];
+  let filtreType = "";
+  let estAdmin = false;
+  let classeAffichee = "";
 
-  <section class="carte">
-    <div class="grille" style="margin-bottom:6px">
-      <div><label for="filtre-classe">Classe</label><select id="filtre-classe"><option value="">Toutes</option></select></div>
-      <div><label for="filtre-matiere">Matière</label><select id="filtre-matiere"><option value="">Toutes</option></select></div>
-      <div><label for="filtre-type">Type</label>
-        <select id="filtre-type">
-          <option value="">Tous</option>
-          <option value="cours">Cours</option><option value="exercice">Exercices</option>
-          <option value="correction">Corrections</option><option value="annale">Annales</option>
-          <option value="fiche">Fiches</option><option value="autre">Autres</option>
-        </select></div>
-      <div><label for="filtre-recherche">Recherche</label><input id="filtre-recherche" type="search" placeholder="Titre ou chapitre…"></div>
-    </div>
-    <div id="liste"></div>
-  </section>
-</main>
-<input id="entree-remplacer" type="file" hidden>
-
-<script src="/programme_primaire.js"></script>
-<script>
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const ORDRE_CLASSES = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2nde", "1ère", "Terminale"];
-const ORDRE_TYPES = ["cours", "exercice", "correction", "annale", "fiche", "autre"];
-const LIBELLES = { cours: "Cours", exercice: "Exercice", correction: "Correction", annale: "Annale", fiche: "Fiche", autre: "Autre" };
-const TAILLE_MAX = 50 * 1024 * 1024;
-
-let config = null;
-let estAdmin = false;
-let docs = [];
-let idARemplacer = null;
-let minuteur = null;
-
-function jeton() {
-  try { return localStorage.getItem("inous_jeton") || ""; } catch (e) { return ""; }
-}
-
-function bandeau(texte, type) {
-  const b = $("bandeau");
-  clearTimeout(minuteur);
-  if (!texte) { b.hidden = true; return; }
-  b.className = "bandeau " + (type || "info");
-  b.textContent = texte;
-  b.hidden = false;
-  if (type !== "erreur") minuteur = setTimeout(() => { b.hidden = true; }, 4000);
-}
-
-function messageErreur(e) {
-  if (e.message === "NON_CONNECTE") return "Tu n'es pas connecté. Retourne sur l'application, connecte-toi, puis reviens ici.";
-  if (e.message === "SESSION") return "Ta session a expiré. Retourne sur l'application, reconnecte-toi, puis reviens ici.";
-  return e.message || "Une erreur est survenue.";
-}
-
-async function api(chemin, options) {
-  options = options || {};
-  const t = jeton();
-  if (!t) throw new Error("NON_CONNECTE");
-  const entetes = Object.assign({}, options.headers || {}, { Authorization: "Bearer " + t });
-  if (typeof options.body === "string") entetes["Content-Type"] = "application/json";
-  const reponse = await fetch(chemin, Object.assign({}, options, { headers: entetes }));
-  if (reponse.status === 401) throw new Error("SESSION");
-  let data = {};
-  try { data = await reponse.json(); } catch (e) { /* réponse vide */ }
-  if (!reponse.ok) throw new Error(data.detail || "Erreur " + reponse.status);
-  return data;
-}
-
-function taille(n) {
-  if (!n) return "";
-  if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + " Ko";
-  return (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
-}
-
-/* ---------- Envoi direct vers Supabase Storage (pas de limite Vercel) ---------- */
-async function televerser(fichier) {
-  const ext = ((fichier.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8)) || "bin";
-  const chemin = "docs/" + crypto.randomUUID() + "." + ext;
-  const r = await fetch(config.supabase_url + "/storage/v1/object/documents-classes/" + chemin, {
-    method: "POST",
-    headers: {
-      apikey: config.anon_key,
-      Authorization: "Bearer " + jeton(),
-      "Content-Type": fichier.type || "application/octet-stream",
-      "x-upsert": "false",
-    },
-    body: fichier,
-  });
-  if (!r.ok) {
-    let m = "";
-    try { m = (await r.json()).message || ""; } catch (e) { /* ignore */ }
-    if (r.status === 401 || /expired|jwt/i.test(m)) throw new Error("SESSION");
-    if (/row-level|policy|unauthorized/i.test(m)) throw new Error("Envoi réservé à l'administrateur.");
-    throw new Error("Envoi refusé (" + r.status + ") " + m);
+  function norm(s) {
+    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   }
-  return chemin;
-}
 
-function titreDepuisNom(nom) {
-  return nom.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim() || nom;
-}
-
-function lireFormulaire() {
-  const champs = {
-    classe: $("f-classe").value.trim(),
-    serie: $("f-serie").value.trim(),
-    matiere: $("f-matiere").value.trim(),
-    chapitre: $("f-chapitre").value.trim(),
-    type: $("f-type").value,
-    examen: $("f-examen").value.trim(),
-    annee: $("f-annee").value ? parseInt($("f-annee").value, 10) : null,
-  };
-  if (!champs.classe || !champs.matiere) {
-    bandeau("Choisis d'abord la classe et la matière, puis dépose tes fichiers.", "erreur");
-    return null;
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
-  return champs;
-}
 
-async function traiterFichiers(liste) {
-  const champs = lireFormulaire();
-  if (!champs) return;
-  bandeau("");
-  for (const f of Array.from(liste)) {
-    const ligne = document.createElement("li");
-    ligne.innerHTML = "<span>⏳</span><span>" + esc(f.name) + "</span>";
-    $("envois").prepend(ligne);
-    try {
-      if (f.size > TAILLE_MAX) throw new Error("Fichier de plus de 50 Mo.");
-      const chemin = await televerser(f);
-      await api("/api/documents", {
-        method: "POST",
-        body: JSON.stringify(Object.assign({}, champs, {
-          titre: titreDepuisNom(f.name), nom_fichier: f.name, chemin: chemin, mime: f.type || "", taille: f.size,
-        })),
-      });
-      ligne.className = "ok";
-      ligne.firstChild.textContent = "✅";
-    } catch (e) {
-      ligne.className = "ko";
-      ligne.firstChild.textContent = "❌";
-      ligne.lastChild.textContent = f.name + " — " + messageErreur(e);
-    }
+  function taille(n) {
+    if (!n) return "";
+    if (n < 1048576) return Math.max(1, Math.round(n / 1024)) + " Ko";
+    return (n / 1048576).toFixed(1).replace(".", ",") + " Mo";
   }
-  await charger();
-}
 
-/* ---------- Liste ---------- */
-function indexClasse(c) { const k = ORDRE_CLASSES.indexOf(c); return k < 0 ? 99 : k; }
-
-function remplirFiltres() {
-  const garnir = (id, valeurs) => {
-    const sel = $(id), courant = sel.value;
-    const premier = sel.options[0].outerHTML;
-    sel.innerHTML = premier + valeurs.map((v) => "<option>" + esc(v) + "</option>").join("");
-    sel.value = valeurs.includes(courant) ? courant : "";
-  };
-  garnir("filtre-classe", [...new Set(docs.map((d) => d.classe))].sort((a, b) => indexClasse(a) - indexClasse(b)));
-  garnir("filtre-matiere", [...new Set(docs.map((d) => d.matiere))].sort((a, b) => a.localeCompare(b, "fr")));
-}
-
-function afficher() {
-  const fc = $("filtre-classe").value, fm = $("filtre-matiere").value, ft = $("filtre-type").value;
-  const fr = $("filtre-recherche").value.trim().toLowerCase();
-  const gardes = docs.filter((d) =>
-    (!fc || d.classe === fc) && (!fm || d.matiere === fm) && (!ft || d.type === ft) &&
-    (!fr || (d.titre + " " + (d.chapitre || "")).toLowerCase().includes(fr)));
-  if (!gardes.length) {
-    $("liste").innerHTML = '<div class="vide">' + (docs.length ? "Aucun document ne correspond à ces filtres." : "Aucun document pour l'instant.") + "</div>";
-    return;
+  // Un document correspond à la classe de l'élève s'il porte exactement ce nom
+  // (ex : "Terminale D"), ou s'il est déposé pour le niveau entier ("Terminale")
+  // avec la série vide (= toutes) ou égale à la série de l'élève.
+  function correspond(d, classe) {
+    if (!classe) return false;
+    if (d.classe === classe) return true;
+    const m = /^(Seconde|Première|Terminale) ([A-H])$/.exec(classe);
+    return !!m && d.classe === m[1] && (!d.serie || d.serie === m[2]);
   }
-  const groupes = new Map();
-  for (const d of gardes) {
-    const cle = d.classe + "||" + d.matiere;
-    if (!groupes.has(cle)) groupes.set(cle, { classe: d.classe, matiere: d.matiere, chapitres: new Map() });
-    const g = groupes.get(cle), ch = d.chapitre || "Sans chapitre";
-    if (!g.chapitres.has(ch)) g.chapitres.set(ch, []);
-    g.chapitres.get(ch).push(d);
+
+  // Tolérant : "maths" retrouve "Mathématiques", "physique" retrouve "Physique-Chimie"
+  function memeMatiere(matiereDoc, saisie) {
+    const a = norm(matiereDoc), b = norm(saisie);
+    if (!b) return true;
+    if (a.includes(b) || b.includes(a)) return true;
+    return a.length >= 4 && b.length >= 4 && a.slice(0, 4) === b.slice(0, 4);
   }
-  const liste = [...groupes.values()].sort((a, b) => (indexClasse(a.classe) - indexClasse(b.classe)) || a.matiere.localeCompare(b.matiere, "fr"));
-  let html = "";
-  for (const g of liste) {
-    html += '<div class="groupe"><h3>' + esc(g.classe) + " — " + esc(g.matiere) + "</h3>";
-    const chapitres = [...g.chapitres.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr", { numeric: true }));
-    for (const [nom, items] of chapitres) {
-      items.sort((a, b) => (ORDRE_TYPES.indexOf(a.type) - ORDRE_TYPES.indexOf(b.type)) || a.titre.localeCompare(b.titre, "fr", { numeric: true }));
-      html += '<div class="chapitre">' + esc(nom) + '</div><ul class="docs">';
-      for (const d of items) {
-        const details = [d.nom_fichier, taille(d.taille), d.serie ? "Série " + d.serie : "", [d.examen, d.annee].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
-        html += '<li class="doc" data-id="' + esc(d.id) + '">' +
-          '<span class="badge t-' + esc(d.type) + '">' + esc(LIBELLES[d.type] || d.type) + "</span>" +
-          '<div class="info-doc"><strong>' + esc(d.titre) + "</strong><small>" + esc(details) + "</small></div>" +
-          '<div class="actions"><button data-act="ouvrir">Ouvrir</button>' +
-          (estAdmin ? '<button data-act="modifier">Modifier</button><button data-act="remplacer">Remplacer</button><button data-act="supprimer" class="danger">Supprimer</button>' : "") +
-          "</div></li>";
-      }
-      html += "</ul>";
-    }
-    html += "</div>";
+
+  function ajouterStyle() {
+    if (document.getElementById("style-documents-eleve")) return;
+    const s = document.createElement("style");
+    s.id = "style-documents-eleve";
+    s.textContent =
+      "#panneau-documents .doc-filtres{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}" +
+      "#panneau-documents .doc-puce{border:1px solid currentColor;background:transparent;color:inherit;border-radius:99px;padding:4px 11px;font:inherit;font-size:13px;cursor:pointer;opacity:.7}" +
+      "#panneau-documents .doc-puce.actif{opacity:1;font-weight:700}" +
+      "#panneau-documents .doc-groupe{margin:16px 0 4px;font-weight:700}" +
+      "#panneau-documents .doc-chapitre{margin:10px 0 4px;font-size:.85em;opacity:.7;text-transform:uppercase;letter-spacing:.03em}" +
+      "#panneau-documents .doc-admin{margin-top:14px;font-size:.9em}";
+    document.head.appendChild(s);
   }
-  $("liste").innerHTML = html;
-}
 
-async function charger() {
-  docs = await api("/api/documents");
-  remplirFiltres();
-  afficher();
-}
-
-/* ---------- Actions sur un document ---------- */
-async function ouvrir(id) {
-  const fenetre = window.open("", "_blank");
-  try {
-    const r = await api("/api/documents/" + id + "/lien");
-    if (fenetre) fenetre.location = r.url; else window.location = r.url;
-  } catch (e) {
-    if (fenetre) fenetre.close();
-    bandeau(messageErreur(e), "erreur");
-  }
-}
-
-async function modifier(id) {
-  const d = docs.find((x) => x.id === id);
-  if (!d) return;
-  const titre = prompt("Titre du document :", d.titre);
-  if (titre === null) return;
-  const chapitre = prompt("Chapitre :", d.chapitre || "");
-  if (chapitre === null) return;
-  try {
-    await api("/api/documents/" + id, { method: "PUT", body: JSON.stringify({ titre: titre, chapitre: chapitre }) });
-    bandeau("Document modifié.");
-    await charger();
-  } catch (e) { bandeau(messageErreur(e), "erreur"); }
-}
-
-async function supprimer(id) {
-  const d = docs.find((x) => x.id === id);
-  if (!d || !confirm("Supprimer définitivement « " + d.titre + " » ?\nCette action est irréversible.")) return;
-  try {
-    await api("/api/documents/" + id, { method: "DELETE" });
-    bandeau("Document supprimé.");
-    await charger();
-  } catch (e) { bandeau(messageErreur(e), "erreur"); }
-}
-
-async function remplacer(fichier) {
-  const id = idARemplacer;
-  idARemplacer = null;
-  if (!id || !fichier) return;
-  try {
-    if (fichier.size > TAILLE_MAX) throw new Error("Fichier de plus de 50 Mo.");
-    const chemin = await televerser(fichier);
-    await api("/api/documents/" + id, {
-      method: "PUT",
-      body: JSON.stringify({ chemin: chemin, nom_fichier: fichier.name, mime: fichier.type || "", taille: fichier.size }),
+  function creerPanneau() {
+    let p = document.getElementById("panneau-documents");
+    if (p) return p;
+    const parent = document.getElementById("ressources-manuelles");
+    if (!parent) return null;
+    ajouterStyle();
+    p = document.createElement("div");
+    p.id = "panneau-documents";
+    p.hidden = true;
+    parent.appendChild(p);
+    p.addEventListener("click", (ev) => {
+      const puce = ev.target.closest("[data-type-doc]");
+      if (puce) { filtreType = puce.dataset.typeDoc; dessiner(); return; }
+      const lien = ev.target.closest("[data-ouvrir-doc]");
+      if (lien) { ev.preventDefault(); ouvrir(lien.dataset.ouvrirDoc); }
     });
-    bandeau("Fichier remplacé.");
-    await charger();
-  } catch (e) { bandeau(messageErreur(e), "erreur"); }
-}
-
-/* ---------- Démarrage ---------- */
-$("liste").addEventListener("click", (ev) => {
-  const bouton = ev.target.closest("button[data-act]");
-  if (!bouton) return;
-  const id = bouton.closest("li.doc").dataset.id;
-  const act = bouton.dataset.act;
-  if (act === "ouvrir") ouvrir(id);
-  else if (act === "modifier") modifier(id);
-  else if (act === "supprimer") supprimer(id);
-  else if (act === "remplacer") { idARemplacer = id; $("entree-remplacer").value = ""; $("entree-remplacer").click(); }
-});
-$("entree-remplacer").addEventListener("change", (ev) => remplacer(ev.target.files[0]));
-["filtre-classe", "filtre-matiere", "filtre-type"].forEach((id) => $(id).addEventListener("change", afficher));
-$("filtre-recherche").addEventListener("input", afficher);
-
-const zone = $("zone");
-zone.addEventListener("click", () => $("entree-fichiers").click());
-zone.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") $("entree-fichiers").click(); });
-$("entree-fichiers").addEventListener("change", (ev) => { traiterFichiers(ev.target.files); ev.target.value = ""; });
-["dragenter", "dragover"].forEach((nom) => zone.addEventListener(nom, (ev) => { ev.preventDefault(); zone.classList.add("survol"); }));
-["dragleave", "drop"].forEach((nom) => zone.addEventListener(nom, (ev) => { ev.preventDefault(); zone.classList.remove("survol"); }));
-zone.addEventListener("drop", (ev) => { if (ev.dataTransfer && ev.dataTransfer.files.length) traiterFichiers(ev.dataTransfer.files); });
-// Évite que le navigateur ouvre le fichier si on le lâche à côté de la zone
-["dragover", "drop"].forEach((nom) => window.addEventListener(nom, (ev) => ev.preventDefault()));
-
-// Matières proposées selon la classe (primaire : programme_primaire.js ; secondaire : liste libre)
-const MATIERES_SECONDAIRE = ["Mathématiques", "Physique-Chimie", "SVT", "Français", "Philosophie", "Histoire-Géographie", "Anglais", "Informatique", "Économie"];
-$("f-classe").addEventListener("change", () => {
-  const classe = $("f-classe").value;
-  const puces = $("puces-matieres");
-  if (typeof estClassePrimaire === "function" && estClassePrimaire(classe)) {
-    remplirMatieresDatalist(classe);
-    afficherPucesMatieres("puces-matieres", $("f-matiere"), classe);
-  } else {
-    $("liste-matieres").innerHTML = MATIERES_SECONDAIRE.map((m) => '<option value="' + esc(m) + '"></option>').join("");
-    puces.innerHTML = "";
-    puces.hidden = true;
+    return p;
   }
-});
 
-(async function demarrer() {
-  try {
-    if (!jeton()) throw new Error("NON_CONNECTE");
-    config = await (await fetch("/api/config-publique")).json();
-    estAdmin = (await api("/api/documents/droits")).admin === true;
-    $("panneau-admin").hidden = !estAdmin;
-    await charger();
-  } catch (e) {
-    bandeau(messageErreur(e), "erreur");
+  function lienAdmin() {
+    return estAdmin ? '<p class="doc-admin"><a href="/documents.html" target="_blank" rel="noopener">➕ Ajouter ou gérer les documents</a></p>' : "";
   }
+
+  function dessiner() {
+    const p = document.getElementById("panneau-documents");
+    if (!p) return;
+    const matiere = norm(typeof classeEtMatiereRessource === "function" ? classeEtMatiereRessource().matiere : "");
+    const liste = docsClasse.filter((d) => !matiere || memeMatiere(d.matiere, matiere));
+    if (!liste.length) {
+      p.innerHTML = '<p class="chargement-guide">Aucun document pour ' + esc(classeAffichee) + (matiere ? " dans cette matière" : "") + " pour l'instant.</p>" + lienAdmin();
+      return;
+    }
+    const presents = ORDRE_TYPES.filter((t) => liste.some((d) => d.type === t));
+    if (filtreType && !presents.includes(filtreType)) filtreType = "";
+    const gardes = liste.filter((d) => !filtreType || d.type === filtreType);
+
+    const puce = (valeur, texte) =>
+      '<button type="button" class="doc-puce' + (filtreType === valeur ? " actif" : "") + '" data-type-doc="' + valeur + '">' + esc(texte) + "</button>";
+    let html = '<div class="doc-filtres">' + puce("", "Tous") + presents.map((t) => puce(t, LIBELLES[t])).join("") + "</div>";
+
+    const matieres = new Map();
+    for (const d of gardes) {
+      if (!matieres.has(d.matiere)) matieres.set(d.matiere, new Map());
+      const chapitres = matieres.get(d.matiere);
+      const ch = d.chapitre || "Sans chapitre";
+      if (!chapitres.has(ch)) chapitres.set(ch, []);
+      chapitres.get(ch).push(d);
+    }
+    const plusieurs = matieres.size > 1;
+    const listeMatieres = [...matieres.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr"));
+    for (const [nomMatiere, chapitres] of listeMatieres) {
+      if (plusieurs) html += '<div class="doc-groupe">' + esc(nomMatiere) + "</div>";
+      const listeChapitres = [...chapitres.entries()].sort((a, b) => a[0].localeCompare(b[0], "fr", { numeric: true }));
+      for (const [nomChapitre, items] of listeChapitres) {
+        items.sort((a, b) => (ORDRE_TYPES.indexOf(a.type) - ORDRE_TYPES.indexOf(b.type)) || a.titre.localeCompare(b.titre, "fr", { numeric: true }));
+        html += '<div class="doc-chapitre">' + esc(nomChapitre) + "</div>";
+        for (const d of items) {
+          const meta = [LIBELLES_UN[d.type] || d.type, d.serie ? "Série " + d.serie : "", [d.examen, d.annee].filter(Boolean).join(" "), taille(d.taille)].filter(Boolean).join(" · ");
+          html += '<div class="carte-ressource"><div><div class="carte-ressource-titre">' + (ICONES[d.type] || "📄") + " " + esc(d.titre) +
+            '</div><div class="carte-ressource-meta">' + esc(meta) + '</div></div><a href="#" data-ouvrir-doc="' + esc(d.id) + '">Ouvrir ▶</a></div>';
+        }
+      }
+    }
+    p.innerHTML = html + lienAdmin();
+  }
+
+  async function ouvrir(id) {
+    const fenetre = window.open("", "_blank");
+    try {
+      const res = await fetchAuthentifie("/api/documents/" + encodeURIComponent(id) + "/lien");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Erreur");
+      if (fenetre) fenetre.location = data.url; else window.location.href = data.url;
+    } catch (e) {
+      if (fenetre) fenetre.close();
+      alert("Impossible d'ouvrir le document : " + (e.message || "erreur"));
+    }
+  }
+
+  window.chargerDocumentsClasse = async function () {
+    const p = creerPanneau();
+    if (!p) return;
+    const base = typeof classeEtMatiereRessource === "function" ? classeEtMatiereRessource() : { classe: "" };
+    classeAffichee = base.classe;
+    filtreType = "";
+    p.innerHTML = '<p class="chargement-guide">Chargement…</p>';
+    try {
+      const res = await fetchAuthentifie("/api/documents");
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Erreur");
+      docsClasse = Array.isArray(data) ? data.filter((d) => correspond(d, classeAffichee)) : [];
+    } catch (e) {
+      p.innerHTML = '<p class="chargement-guide">Impossible de charger les documents. Connecte-toi, puis réessaie.</p>';
+      return;
+    }
+    try {
+      const r = await fetchAuthentifie("/api/documents/droits");
+      estAdmin = (await r.json()).admin === true;
+    } catch (e) {
+      estAdmin = false;
+    }
+    dessiner();
+  };
+
+  function demarrer() {
+    creerPanneau();
+    const champ = document.getElementById("ressource-matiere");
+    if (champ) {
+      champ.addEventListener("change", () => {
+        const p = document.getElementById("panneau-documents");
+        if (p && !p.hidden) dessiner();
+      });
+    }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
+  else demarrer();
 })();
-</script>
-</body>
-</html>

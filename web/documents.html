@@ -44,6 +44,11 @@
   .info-doc { flex:1; min-width:200px; }
   .info-doc small { display:block; color:var(--gris); font-size:12px; word-break:break-all; }
   .actions { display:flex; gap:6px; flex-wrap:wrap; }
+  .puces { margin-top:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .puces[hidden] { display:none; }
+  .puces-matieres-titre { font-size:12px; color:var(--gris); width:100%; }
+  .puce-matiere { border-radius:99px; padding:5px 11px; font-size:13px; }
+  .puce-matiere.actif { background:var(--vert); color:#fff; border-color:var(--vert); }
   .vide { text-align:center; color:var(--gris); padding:28px 8px; }
   @media (max-width:560px) { main { padding:12px; } }
 </style>
@@ -63,8 +68,13 @@
       <div><label for="f-classe">Classe *</label>
         <select id="f-classe">
           <option value="">Choisir…</option>
-          <option>6e</option><option>5e</option><option>4e</option><option>3e</option>
-          <option>2nde</option><option>1ère</option><option>Terminale</option>
+          <optgroup label="Primaire">
+            <option>CP1</option><option>CP2</option><option>CE1</option><option>CE2</option><option>CM1</option><option>CM2</option>
+          </optgroup>
+          <optgroup label="Secondaire">
+            <option>6e</option><option>5e</option><option>4e</option><option>3e</option>
+            <option>2nde</option><option>1ère</option><option>Terminale</option>
+          </optgroup>
         </select></div>
       <div><label for="f-serie">Série (vide = toutes)</label>
         <input id="f-serie" list="liste-series" placeholder="ex : D"></div>
@@ -86,6 +96,7 @@
       <div><label for="f-annee">Année (optionnel)</label>
         <input id="f-annee" type="number" min="1900" max="2100" placeholder="ex : 2023"></div>
     </div>
+    <div id="puces-matieres" class="puces" hidden></div>
     <datalist id="liste-series"><option>A</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></datalist>
     <datalist id="liste-matieres"><option>Mathématiques</option><option>Physique-Chimie</option><option>SVT</option><option>Français</option><option>Philosophie</option><option>Histoire-Géographie</option><option>Anglais</option><option>Informatique</option><option>Économie</option></datalist>
     <datalist id="liste-examens"><option>CEP</option><option>BEPC</option><option>BAC</option></datalist>
@@ -116,10 +127,11 @@
 </main>
 <input id="entree-remplacer" type="file" hidden>
 
+<script src="/programme_primaire.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const ORDRE_CLASSES = ["6e", "5e", "4e", "3e", "2nde", "1ère", "Terminale"];
+const ORDRE_CLASSES = ["CP1", "CP2", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2nde", "1ère", "Terminale"];
 const ORDRE_TYPES = ["cours", "exercice", "correction", "annale", "fiche", "autre"];
 const LIBELLES = { cours: "Cours", exercice: "Exercice", correction: "Correction", annale: "Annale", fiche: "Fiche", autre: "Autre" };
 const TAILLE_MAX = 50 * 1024 * 1024;
@@ -381,6 +393,21 @@ $("entree-fichiers").addEventListener("change", (ev) => { traiterFichiers(ev.tar
 zone.addEventListener("drop", (ev) => { if (ev.dataTransfer && ev.dataTransfer.files.length) traiterFichiers(ev.dataTransfer.files); });
 // Évite que le navigateur ouvre le fichier si on le lâche à côté de la zone
 ["dragover", "drop"].forEach((nom) => window.addEventListener(nom, (ev) => ev.preventDefault()));
+
+// Matières proposées selon la classe (primaire : programme_primaire.js ; secondaire : liste libre)
+const MATIERES_SECONDAIRE = ["Mathématiques", "Physique-Chimie", "SVT", "Français", "Philosophie", "Histoire-Géographie", "Anglais", "Informatique", "Économie"];
+$("f-classe").addEventListener("change", () => {
+  const classe = $("f-classe").value;
+  const puces = $("puces-matieres");
+  if (typeof estClassePrimaire === "function" && estClassePrimaire(classe)) {
+    remplirMatieresDatalist(classe);
+    afficherPucesMatieres("puces-matieres", $("f-matiere"), classe);
+  } else {
+    $("liste-matieres").innerHTML = MATIERES_SECONDAIRE.map((m) => '<option value="' + esc(m) + '"></option>').join("");
+    puces.innerHTML = "";
+    puces.hidden = true;
+  }
+});
 
 (async function demarrer() {
   try {

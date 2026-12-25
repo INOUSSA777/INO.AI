@@ -1,20 +1,22 @@
 :root {
-  --fond: #16241d;
-  --panneau: #1c3025;
-  --surface: #223a2c;
-  --surface-haute: #294533;
-  --craie: #f2efe2;
-  --craie-douce: #cdd6c8;
-  --accent: #e8b75c;
-  --accent-doux: rgba(232, 183, 92, 0.16);
-  --muet: #7c9484;
-  --erreur: #d97b6c;
-  --violet: #8b6fd8;
-  --violet-doux: rgba(139, 111, 216, 0.16);
-  --bleu: #5b9bd5;
-  --bleu-doux: rgba(91, 155, 213, 0.16);
-  --vert: #5fbf8a;
-  --vert-doux: rgba(95, 191, 138, 0.16);
+  --fond: #FFFFFF;
+  --panneau: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-haute: #F3F4F6;
+  --craie: #111111;
+  --craie-douce: #333333;
+  --accent: #F0B94D;
+  --accent-texte: #8A5A00;
+  --accent-doux: rgba(240, 185, 77, 0.18);
+  --muet: #6B7280;
+  --erreur: #DC2626;
+  --violet: #7C3AED;
+  --violet-doux: rgba(124, 58, 237, 0.10);
+  --bleu: #2563EB;
+  --bleu-doux: rgba(37, 99, 235, 0.10);
+  --vert: #16A34A;
+  --vert-doux: rgba(22, 163, 74, 0.10);
+
 
   --police-affichage: "Fraunces", Georgia, serif;
   --police-corps: "Space Grotesk", -apple-system, sans-serif;
@@ -34,7 +36,7 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: var(--fond);
+  background-color: var(--fond);
   color: var(--craie);
   font-family: var(--police-corps);
   overflow-x: hidden;
@@ -43,11 +45,11 @@ html, body {
 
 img, svg { max-width: 100%; height: auto; }
 
-/* texture craie très subtile sur le fond */
+/* fond blanc avec petits points discrets */
 body {
-  background-image:
-    radial-gradient(circle at 20% 20%, rgba(255,255,255,0.02) 0, transparent 45%),
-    radial-gradient(circle at 80% 70%, rgba(255,255,255,0.015) 0, transparent 40%);
+  background-color: #FFFFFF;
+  background-image: radial-gradient(#D9DDE2 0.8px, transparent 0.8px);
+  background-size: 22px 22px;
 }
 
 .bouton-toggle-menu[hidden] {
@@ -99,7 +101,7 @@ body {
 /* ---------- panneau latéral ---------- */
 .panneau-lateral {
   background: var(--panneau);
-  border-right: 1px solid rgba(242,239,226,0.08);
+  border-right: 1px solid rgba(17,17,17,0.08);
   padding: 28px 22px;
   display: flex;
   flex-direction: column;
@@ -140,7 +142,7 @@ body {
   color: var(--craie);
 }
 
-.point-final { color: var(--accent); }
+.point-final { color: var(--accent-texte); }
 
 .sous-titre {
   margin: 4px 0 24px 19px;
@@ -155,22 +157,22 @@ body {
 .recherche-globale { position: relative; margin: 0 0 20px 19px; padding-right: 19px; }
 .recherche-globale input {
   width: 100%; box-sizing: border-box;
-  background: var(--surface); border: 1px solid rgba(242,239,226,0.1);
+  background: var(--surface); border: 1px solid rgba(17,17,17,0.1);
   border-radius: 10px; padding: 9px 12px; color: var(--craie); font-size: 0.82rem;
   font-family: var(--police-corps);
 }
 .recherche-globale-resultats {
   position: absolute; top: 100%; left: 0; right: 19px; z-index: 50;
-  background: var(--panneau); border: 1px solid rgba(242,239,226,0.15);
+  background: var(--panneau); border: 1px solid rgba(17,17,17,0.15);
   border-radius: 10px; margin-top: 4px; max-height: 320px; overflow-y: auto;
-  box-shadow: 0 10px 24px rgba(0,0,0,0.4);
+  box-shadow: 0 10px 24px rgba(0,0,0,0.14);
 }
 .recherche-resultat-item {
   all: unset; cursor: pointer; display: block; width: 100%; box-sizing: border-box;
-  padding: 10px 12px; font-size: 0.8rem; color: var(--craie-douce); border-bottom: 1px solid rgba(242,239,226,0.06);
+  padding: 10px 12px; font-size: 0.8rem; color: var(--craie-douce); border-bottom: 1px solid rgba(17,17,17,0.08);
 }
 .recherche-resultat-item:hover { background: var(--surface-haute); }
-.recherche-resultat-type { font-size: 0.65rem; color: var(--accent); text-transform: uppercase; margin-right: 6px; }
+.recherche-resultat-type { font-size: 0.65rem; color: var(--accent-texte); text-transform: uppercase; margin-right: 6px; }
 
 /* ---------- accessibilité ---------- */
 .bloc-accessibilite, .bloc-notifications { margin: 16px 0; }
@@ -184,7 +186,7 @@ body {
 
 body.taille-grand { font-size: 1.12em; }
 body.taille-tres-grand { font-size: 1.28em; }
-body.contraste-renforce { --muet: #d8d4c4; --craie-douce: #f5f2e8; }
+body.contraste-renforce { --muet: #333333; --craie-douce: #000000; }
 body.contraste-renforce .carte-technique, body.contraste-renforce .carte-niveau-etude { border-width: 2px; }
 body.police-lisible, body.police-lisible input, body.police-lisible button { font-family: Verdana, Arial, sans-serif !important; letter-spacing: 0.03em; line-height: 1.7; }
 
@@ -265,7 +267,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   padding: 6px 12px;
   border-radius: 20px;
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   color: var(--craie-douce);
 }
 .pastille-action:hover {
@@ -277,7 +279,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   margin: 0 clamp(20px, 8vw, 140px) 28px;
   padding: 20px;
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 14px;
   display: flex;
   flex-direction: column;
@@ -310,7 +312,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   width: 100%;
   background: var(--surface-haute);
   color: var(--craie);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px;
   padding: 10px 12px;
   font-family: var(--police-corps);
@@ -327,8 +329,8 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   align-self: flex-start;
 }
 /* chaque parcours guidé a sa propre couleur dominante */
-#formulaire-etude .bouton-guide { background: linear-gradient(120deg, var(--vert), #4a9e6c); color: #0f2417; }
-#formulaire-orientation .bouton-guide { background: linear-gradient(120deg, var(--bleu), #3f7db5); color: #0e2233; }
+#formulaire-etude .bouton-guide { background: linear-gradient(120deg, var(--vert), #15803D); color: #FFFFFF; }
+#formulaire-orientation .bouton-guide { background: linear-gradient(120deg, var(--bleu), #1D4ED8); color: #FFFFFF; }
 #formulaire-jeux .bouton-guide { background: linear-gradient(120deg, var(--violet), #6d54b8); color: #fff; }
 
 .note-avertissement {
@@ -377,7 +379,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border: 1px solid rgba(139,111,216,0.2);
   border-radius: 14px;
   padding: 22px 14px;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.07);
   transition: transform 0.18s ease, border-color 0.18s ease;
 }
 .carte-niveau-etude:hover { transform: translateY(-2px); border-color: var(--vert); }
@@ -446,7 +448,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   display: inline-block;
   font-size: 0.62rem;
   background: rgba(232,183,92,0.16);
-  color: var(--accent);
+  color: var(--accent-texte);
   padding: 2px 7px;
   border-radius: 8px;
   margin-top: 4px;
@@ -465,11 +467,11 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .etude-sujet-formulaire[hidden] { display: none; }
 
 /* ---------- ressources manuelles : vidéos + exercices ---------- */
-.ressources-manuelles { margin-top: 28px; border-top: 1px solid rgba(242,239,226,0.08); padding-top: 20px; }
+.ressources-manuelles { margin-top: 28px; border-top: 1px solid rgba(17,17,17,0.08); padding-top: 20px; }
 .ressources-manuelles .etude-champ { max-width: 320px; margin-bottom: 14px; }
 .ressources-manuelles .etude-champ input {
   width: 100%; box-sizing: border-box;
-  background: var(--surface-haute); border: 1px solid rgba(242,239,226,0.1);
+  background: var(--surface-haute); border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px; padding: 9px 11px; color: var(--craie); font-family: var(--police-corps);
 }
 .ressources-onglets { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -495,7 +497,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 }
 .formulaire-ressource[hidden] { display: none; }
 .formulaire-ressource input[type="text"] {
-  background: var(--surface-haute); border: 1px solid rgba(242,239,226,0.1);
+  background: var(--surface-haute); border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px; padding: 9px 11px; color: var(--craie); font-family: var(--police-corps);
 }
 .choix-type-ressource { display: flex; gap: 16px; font-size: 0.82rem; color: var(--craie-douce); }
@@ -524,7 +526,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   text-align: center; padding: 20px;
   border-radius: 14px;
   font-size: 1.05rem;
-  color: var(--craie);
+  color: #FFFFFF;
 }
 .fiche-recto { background: linear-gradient(160deg, #5b9bd5, #3f7db5); }
 .fiche-verso { background: linear-gradient(160deg, #5fbf8a, #3d8a63); transform: rotateY(180deg); }
@@ -534,17 +536,17 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 /* ---------- maîtrise ---------- */
 .ligne-maitrise { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
 .badge-maitrise { font-size: 0.72rem; padding: 3px 10px; border-radius: 10px; font-weight: 600; }
-.badge-maitrise.maitrise { background: rgba(95,191,138,0.18); color: #5fbf8a; }
-.badge-maitrise.en_cours { background: rgba(232,183,92,0.18); color: var(--accent); }
+.badge-maitrise.maitrise { background: rgba(22,163,74,0.14); color: #15803D; }
+.badge-maitrise.en_cours { background: rgba(240,185,77,0.22); color: #8A5A00; }
 .badge-maitrise.a_retravailler { background: rgba(217,123,108,0.18); color: var(--erreur); }
-.badge-maitrise.non_teste { background: rgba(242,239,226,0.1); color: var(--muet); }
+.badge-maitrise.non_teste { background: rgba(17,17,17,0.1); color: var(--muet); }
 
 /* ---------- épreuve chronométrée ---------- */
 .epreuve-minuteur {
   font-family: var(--police-utilitaire);
   font-size: 1.4rem;
   text-align: center;
-  color: var(--accent);
+  color: var(--accent-texte);
   margin-bottom: 14px;
 }
 .epreuve-minuteur.epreuve-urgence { color: var(--erreur); }
@@ -581,7 +583,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 
 .etude-sujet-formulaire input {
   background: var(--surface-haute);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px;
   padding: 9px 11px;
   color: var(--craie);
@@ -621,7 +623,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border-radius: 16px;
   padding: 24px 16px;
   color: #fff;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  box-shadow: 0 8px 20px rgba(0,0,0,0.09);
   transition: transform 0.18s ease;
 }
 .carte-jeu-maternelle:hover { transform: translateY(-4px) scale(1.02); }
@@ -747,10 +749,10 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border: 2px solid transparent;
   transition: transform 0.12s ease;
 }
-.bouton-jeu-mat:hover { transform: scale(1.06); border-color: var(--accent); }
+.bouton-jeu-mat:hover { transform: scale(1.06); border-color: var(--accent-texte); }
 .bouton-jeu-mat.jeu-mat-correct { background: rgba(95,191,138,0.35); border-color: #5fbf8a; }
 .bouton-jeu-mat.jeu-mat-incorrect { background: rgba(217,123,108,0.35); border-color: var(--erreur); }
-.bouton-jeu-mat.jeu-mat-selectionne { border-color: var(--accent); transform: scale(1.08); }
+.bouton-jeu-mat.jeu-mat-selectionne { border-color: var(--accent-texte); transform: scale(1.08); }
 
 /* mémoire : grille de cartes */
 .grille-memoire {
@@ -784,10 +786,10 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   padding: 18px;
   border-radius: 14px;
   background: var(--surface-haute);
-  border: 2px dashed rgba(242,239,226,0.2);
+  border: 2px dashed rgba(17,17,17,0.2);
   text-align: center;
 }
-.bac-tri.bac-actif { border-color: var(--accent); }
+.bac-tri.bac-actif { border-color: var(--accent-texte); }
 .bac-tri .bac-titre { font-size: 0.85rem; color: var(--craie-douce); margin-top: 6px; }
 
 /* association : deux colonnes */
@@ -954,7 +956,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   width: 100%;
   box-sizing: border-box;
   background: var(--surface-haute);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px;
   padding: 10px 12px;
   color: var(--craie);
@@ -964,7 +966,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   background: linear-gradient(160deg, #1e4632, #163526);
   border: 10px solid #8b5a2b;
   border-radius: 8px;
-  box-shadow: inset 0 0 30px rgba(0,0,0,0.35), 0 8px 20px rgba(0,0,0,0.3);
+  box-shadow: inset 0 0 30px rgba(0,0,0,0.12), 0 8px 20px rgba(0,0,0,0.10);
   padding: 22px 24px;
   margin: 16px 0;
   font-size: 1.1rem;
@@ -1004,7 +1006,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   margin: 20px 0;
   padding: 16px;
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 14px;
 }
 
@@ -1026,7 +1028,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .etude-champ input {
   background: var(--surface-haute);
   color: var(--craie);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px;
   padding: 9px 10px;
   font-family: var(--police-corps);
@@ -1062,7 +1064,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 /* ---- plan de la séance (colonne gauche) ---- */
 .etude-plan {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 14px;
   padding: 16px;
 }
@@ -1131,7 +1133,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 /* ---- contenu central ---- */
 .etude-contenu {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 14px;
   padding: 24px;
   min-height: 320px;
@@ -1142,7 +1144,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   display: inline-block;
   font-family: var(--police-utilitaire);
   font-size: 0.72rem;
-  color: var(--accent);
+  color: var(--accent-texte);
   letter-spacing: 0.04em;
   margin-bottom: 8px;
 }
@@ -1151,7 +1153,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border-radius: 10px;
   padding: 14px 16px;
   margin: 14px 0;
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
 }
 .etude-bloc-callout.definition { background: rgba(232,183,92,0.08); border-color: rgba(232,183,92,0.25); }
 .etude-bloc-callout.exemple { background: rgba(125,187,138,0.08); border-color: rgba(125,187,138,0.25); }
@@ -1196,7 +1198,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 /* ---- outils (colonne droite) ---- */
 .etude-outils {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 14px;
   padding: 16px;
   display: flex;
@@ -1224,12 +1226,12 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 }
 .carte-exercice {
   background: var(--surface-haute);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 10px;
   padding: 12px;
   cursor: pointer;
 }
-.carte-exercice:hover { border-color: var(--accent); }
+.carte-exercice:hover { border-color: var(--accent-texte); }
 .carte-exercice .titre-exercice { font-size: 0.85rem; color: var(--craie); display: block; margin-bottom: 6px; }
 .badge-difficulte {
   font-size: 0.68rem;
@@ -1237,14 +1239,14 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border-radius: 10px;
   font-family: var(--police-utilitaire);
 }
-.badge-difficulte.Facile { background: rgba(125,187,138,0.2); color: #a8d9b0; }
-.badge-difficulte.Moyen { background: rgba(232,183,92,0.2); color: var(--accent); }
+.badge-difficulte.Facile { background: rgba(22,163,74,0.14); color: #166534; }
+.badge-difficulte.Moyen { background: rgba(232,183,92,0.2); color: var(--accent-texte); }
 .badge-difficulte.Difficile { background: rgba(217,123,108,0.2); color: var(--erreur); }
 
 .etude-corrige-detail {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px dashed rgba(242,239,226,0.15);
+  border-top: 1px dashed rgba(17,17,17,0.15);
 }
 
 @media (max-width: 900px) {
@@ -1253,8 +1255,8 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 
 /* ---------- Prépa Concours : accent violet propre à cet écran ---------- */
 .ecran-concours {
-  --violet: #8b6fd8;
-  --violet-doux: rgba(139, 111, 216, 0.16);
+  --violet: #7C3AED;
+  --violet-doux: rgba(124, 58, 237, 0.10);
   --violet-fonce: #4a3a80;
 }
 
@@ -1277,7 +1279,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border: 1px solid rgba(139,111,216,0.2);
   border-radius: 14px;
   padding: 20px;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.07);
   transition: transform 0.18s ease, border-color 0.18s ease;
 }
 .carte-niveau:hover { transform: translateY(-2px); border-color: var(--violet); }
@@ -1303,7 +1305,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   flex: 1;
   min-width: 200px;
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 9px;
   padding: 10px 12px;
   color: var(--craie);
@@ -1327,7 +1329,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 
 .concours-recherche {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.12);
+  border: 1px solid rgba(17,17,17,0.12);
   border-radius: 10px;
   padding: 10px 14px;
   color: var(--craie);
@@ -1348,7 +1350,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border-radius: 20px;
   font-size: 0.82rem;
   color: var(--craie-douce);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
 }
 .filtre-concours.actif {
   background: var(--violet);
@@ -1377,7 +1379,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 
 .carte-concours {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 14px;
   padding: 16px;
 }
@@ -1437,7 +1439,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 }
 .carte-aside {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 14px;
   padding: 16px;
 }
@@ -1509,9 +1511,9 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .profil-avatar {
   width: 52px; height: 52px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent), var(--violet));
+  background: linear-gradient(135deg, var(--violet), var(--bleu));
   display: flex; align-items: center; justify-content: center;
-  font-weight: 700; font-size: 1.1rem; color: #1c2418;
+  font-weight: 700; font-size: 1.1rem; color: #FFFFFF;
   flex-shrink: 0;
 }
 .profil-titre { font-family: var(--police-affichage); font-size: 1.25rem; font-weight: 600; color: var(--craie); }
@@ -1553,7 +1555,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 0.85rem;
-  color: var(--accent);
+  color: var(--accent-texte);
   margin-top: 8px;
 }
 
@@ -1577,7 +1579,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   margin-bottom: 14px;
 }
 .classement-parametres input[type="text"] {
-  background: var(--surface-haute); border: 1px solid rgba(242,239,226,0.1);
+  background: var(--surface-haute); border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px; padding: 9px 11px; color: var(--craie); font-family: var(--police-corps);
 }
 .classement-toi { border: 1px solid var(--accent); }
@@ -1603,7 +1605,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 }
 
 .ecran-bibliotheque {
-  --violet: #8b6fd8;
+  --violet: #7C3AED;
   --rose: #d86fb0;
 }
 
@@ -1662,7 +1664,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   all: unset;
   cursor: pointer;
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 12px;
   padding: 16px;
   font-size: 0.88rem;
@@ -1686,7 +1688,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .apercu-tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .apercu-tag {
   background: rgba(232,183,92,0.14);
-  color: var(--accent);
+  color: var(--accent-texte);
   font-size: 0.72rem;
   padding: 3px 10px;
   border-radius: 10px;
@@ -1701,7 +1703,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   background: var(--surface); border-radius: 20px;
   padding: 7px 14px; font-size: 0.8rem; color: var(--muet);
 }
-.suivi-item.fait { color: #5fbf8a; }
+.suivi-item.fait { color: #15803D; }
 
 .biblio-question-libre {
   display: flex;
@@ -1712,7 +1714,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   flex: 1;
   min-width: 0;
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 9px;
   padding: 10px 12px;
   color: var(--craie);
@@ -1723,7 +1725,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 /* ---------- bibliothèque partagée ---------- */
 .biblio-separation {
   border: none;
-  border-top: 1px solid rgba(242,239,226,0.1);
+  border-top: 1px solid rgba(17,17,17,0.1);
   margin: 28px 0 20px;
 }
 .biblio-partage-barre {
@@ -1735,7 +1737,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 }
 .biblio-partage-barre select {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 9px;
   padding: 9px 12px;
   color: var(--craie);
@@ -1764,7 +1766,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .biblio-partage-formulaire input[type="text"],
 .biblio-partage-formulaire select {
   background: var(--surface-haute);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px;
   padding: 9px 11px;
   color: var(--craie);
@@ -1779,7 +1781,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 }
 .carte-document {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 12px;
   padding: 14px;
   display: flex;
@@ -1814,7 +1816,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .horodatage-message {
   display: block;
   font-size: 0.68rem;
-  color: rgba(255,255,255,0.6);
+  color: rgba(17,17,17,0.5);
   margin-top: 4px;
   text-align: right;
 }
@@ -1825,7 +1827,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   gap: 6px;
   margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid rgba(242,239,226,0.08);
+  border-top: 1px solid rgba(17,17,17,0.08);
 }
 .btn-action-msg {
   all: unset;
@@ -1835,9 +1837,9 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border-radius: 16px;
   background: var(--surface-haute);
   color: var(--craie-douce);
-  border: 1px solid rgba(242,239,226,0.08);
+  border: 1px solid rgba(17,17,17,0.08);
 }
-.btn-action-msg:hover { border-color: var(--accent); color: var(--craie); }
+.btn-action-msg:hover { border-color: var(--accent-texte); color: var(--craie); }
 .btn-action-msg:disabled { opacity: 0.6; cursor: default; }
 
 /* ---------- réponse structurée du chat principal (style premium) ---------- */
@@ -1876,13 +1878,13 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .bloc-structure {
   border-radius: 14px;
   overflow: hidden;
-  border: 1px solid rgba(242,239,226,0.08);
-  box-shadow: 0 6px 18px rgba(0,0,0,0.22);
+  border: 1px solid rgba(17,17,17,0.08);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.08);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 .bloc-structure:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 26px rgba(0,0,0,0.32);
+  box-shadow: 0 10px 26px rgba(0,0,0,0.11);
 }
 .bloc-structure-entete {
   padding: 8px 16px;
@@ -2010,7 +2012,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   margin-top: 24px;
   padding: 20px;
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.08);
+  border: 1px solid rgba(17,17,17,0.08);
   border-radius: 14px;
   line-height: 1.6;
 }
@@ -2038,12 +2040,12 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   right: 24px;
   z-index: 50;
   background: var(--erreur);
-  color: #2a1512;
+  color: #FFFFFF;
   font-weight: 600;
   font-size: 0.85rem;
   padding: 10px 16px;
   border-radius: 24px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.12);
 }
 .bouton-stop-audio:hover { filter: brightness(1.08); }
 .bouton-stop-audio[hidden] { display: none; }
@@ -2056,7 +2058,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 
 .carte-question {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.08);
+  border: 1px solid rgba(17,17,17,0.08);
   border-radius: 14px;
   padding: 24px;
 }
@@ -2085,11 +2087,11 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   padding: 12px 16px;
   border-radius: 10px;
   background: var(--surface-haute);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   color: var(--craie);
   font-size: 0.95rem;
 }
-.bouton-choix:hover { border-color: var(--accent); }
+.bouton-choix:hover { border-color: var(--accent-texte); }
 .bouton-choix.bonne-reponse { background: rgba(125,187,138,0.25); border-color: #7dbb8a; }
 .bouton-choix.mauvaise-reponse { background: rgba(217,123,108,0.25); border-color: var(--erreur); }
 .bouton-choix:disabled { cursor: default; }
@@ -2115,7 +2117,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   box-sizing: border-box;
   margin-top: 16px;
   padding: 10px 4px;
-  border-top: 1px solid rgba(242,239,226,0.08);
+  border-top: 1px solid rgba(17,17,17,0.08);
   color: var(--craie-douce);
   font-size: 0.85rem;
 }
@@ -2129,7 +2131,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .bloc-compte {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid rgba(242,239,226,0.08);
+  border-top: 1px solid rgba(17,17,17,0.08);
 }
 .bouton-compte {
   all: unset;
@@ -2149,7 +2151,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .bloc-hors-ligne {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid rgba(242,239,226,0.08);
+  border-top: 1px solid rgba(17,17,17,0.08);
 }
 .bloc-hors-ligne label {
   display: block;
@@ -2166,7 +2168,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 }
 .bouton-hors-ligne {
   background: var(--bleu);
-  color: #0e2233;
+  color: #FFFFFF;
 }
 .bouton-hors-ligne:disabled { opacity: 0.6; cursor: default; }
 .hors-ligne-barre {
@@ -2191,7 +2193,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 .bandeau-hors-ligne {
   background: linear-gradient(90deg, rgba(217,123,108,0.22), rgba(217,123,108,0.08));
   border-bottom: 1px solid rgba(217,123,108,0.35);
-  color: #f0c9c2;
+  color: #7A2E22;
   font-size: 0.8rem;
   padding: 8px clamp(20px, 8vw, 140px);
   text-align: center;
@@ -2209,7 +2211,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   border: 1px solid rgba(139,111,216,0.3);
   border-radius: 20px;
   padding: 5px 10px 5px 12px;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.10);
 }
 .bloc-statut-perso select {
   background: transparent;
@@ -2233,7 +2235,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   font-size: 0.8rem;
 }
 #compte-email { color: var(--craie-douce); }
-#compte-progres { color: var(--accent); font-family: var(--police-utilitaire); font-size: 0.75rem; }
+#compte-progres { color: var(--accent-texte); font-family: var(--police-utilitaire); font-size: 0.75rem; }
 
 .fond-modale {
   position: fixed;
@@ -2248,7 +2250,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 
 .modale-compte {
   background: var(--panneau);
-  border: 1px solid rgba(242,239,226,0.12);
+  border: 1px solid rgba(17,17,17,0.12);
   border-radius: 16px;
   padding: 28px;
   width: min(320px, 90vw);
@@ -2264,7 +2266,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 }
 .modale-compte input {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 9px;
   padding: 10px 12px;
   color: var(--craie);
@@ -2288,14 +2290,14 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   all: unset;
   cursor: pointer;
   font-size: 0.8rem;
-  color: var(--accent);
+  color: var(--accent-texte);
   text-align: center;
 }
 
 .bloc-langue {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid rgba(242,239,226,0.08);
+  border-top: 1px solid rgba(17,17,17,0.08);
 }
 
 .bloc-langue label {
@@ -2311,7 +2313,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   width: 100%;
   background: var(--surface);
   color: var(--craie);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 8px;
   padding: 9px 10px;
   font-family: var(--police-corps);
@@ -2330,7 +2332,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   padding: 10px 14px;
   color: var(--muet);
   font-size: 0.82rem;
-  border-top: 1px solid rgba(242,239,226,0.08);
+  border-top: 1px solid rgba(17,17,17,0.08);
   padding-top: 16px;
 }
 .bouton-fantome:hover { color: var(--craie-douce); }
@@ -2392,7 +2394,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 
 .message-ia .bulle {
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.06);
+  border: 1px solid rgba(17,17,17,0.08);
   border-top-left-radius: 4px;
 }
 
@@ -2449,7 +2451,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
   margin: 0 clamp(20px, 8vw, 140px) 28px;
   padding: 10px 12px;
   background: var(--surface);
-  border: 1px solid rgba(242,239,226,0.1);
+  border: 1px solid rgba(17,17,17,0.1);
   border-radius: 14px;
 }
 
@@ -2498,7 +2500,7 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 /* scrollbar discrète */
 .fil-conversation::-webkit-scrollbar { width: 8px; }
 .fil-conversation::-webkit-scrollbar-thumb {
-  background: var(--surface-haute);
+  background: #D1D5DB;
   border-radius: 8px;
 }
 
@@ -2516,9 +2518,9 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
     width: min(280px, 85vw);
     z-index: 90;
     padding: 22px 18px;
-    border-right: 1px solid rgba(242,239,226,0.1);
+    border-right: 1px solid rgba(17,17,17,0.1);
     border-bottom: none;
-    box-shadow: 10px 0 34px rgba(0,0,0,0.45);
+    box-shadow: 10px 0 34px rgba(0,0,0,0.16);
     opacity: 1;
     pointer-events: auto;
     transform: translateX(0);
@@ -2586,136 +2588,18 @@ body.police-lisible, body.police-lisible input, body.police-lisible button { fon
 
 /* Puces de matières par classe (programme primaire) */
 .puces-matieres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
-.puces-matieres-titre { font-size: 12px; color: #9caa9f; width: 100%; margin-bottom: 2px; }
-.puce-matiere { background: rgba(232,183,92,0.14); color: #e8b75c; border: 0.5px solid rgba(232,183,92,0.35); border-radius: 14px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; }
-.puce-matiere:hover { background: rgba(232,183,92,0.24); }
-.puce-matiere.actif { background: #e8b75c; color: #16241d; font-weight: 600; }
+.puces-matieres-titre { font-size: 12px; color: var(--muet); width: 100%; margin-bottom: 2px; }
+.puce-matiere { background: rgba(240,185,77,0.18); color: #8A5A00; border: 1px solid rgba(138,90,0,0.35); border-radius: 14px; padding: 5px 11px; font-size: 12.5px; cursor: pointer; }
+.puce-matiere:hover { background: rgba(240,185,77,0.32); }
+.puce-matiere.actif { background: var(--accent); color: #111111; font-weight: 600; }
 
 /* Grandes cartes de matières (étape "choisis une matière") */
 .grille-matieres { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; margin-top: 16px; }
-.carte-matiere { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 150px; padding: 26px 16px; background: #1c3025; border: 1px solid rgba(242,239,226,0.12); border-radius: 18px; color: #f2efe2; cursor: pointer; transition: transform .12s ease, border-color .12s ease, background .12s ease; }
-.carte-matiere:hover { transform: translateY(-3px); border-color: #e8b75c; background: #21382b; }
+.carte-matiere { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 150px; padding: 26px 16px; background: #FFFFFF; border: 1px solid rgba(17,17,17,0.14); border-radius: 18px; color: #111111; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.06); transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; }
+.carte-matiere:hover { transform: translateY(-3px); border-color: var(--accent-texte); box-shadow: 0 6px 16px rgba(0,0,0,0.10); }
 .carte-matiere-icone { font-size: 46px; line-height: 1; }
-.carte-matiere-nom { font-size: 18px; font-weight: 600; text-align: center; }
+.carte-matiere-nom { font-size: 18px; font-weight: 600; text-align: center; color: #111111; }
 
-
-
-
-
-
-
-
-
-/* =====================================================
-   INO_EDUCATION — NOUVELLE IDENTITÉ VISUELLE
-   Fond blanc - Texte noir - Petits points discrets
-   ===================================================== */
-
-/* 1. VARIABLES DE COULEURS */
-:root {
-    --fond: #FFFFFF;
-    --panneau: #FFFFFF;
-    --surface: #FFFFFF;
-    --surface-haute: #F8F9FA;
-
-    --craie: #111111;
-    --craie-douce: #333333;
-
-    --accent: #FFFFFF;
-    --accent-doux: rgba(0, 0, 0, 0.04);
-
-    --muet: #777777;
-    --erreur: #DC2626;
-
-    --violet: #7C3AED;
-    --violet-doux: rgba(124, 58, 237, 0.10);
-
-    --bleu: #2563EB;
-    --bleu-doux: rgba(37, 99, 235, 0.10);
-
-    --vert: #16A34A;
-    --vert-doux: rgba(22, 163, 74, 0.08);
-}
-
-/* 2. FOND GÉNÉRAL AVEC PETITS POINTS */
-html,
-body {
-    background-color: #FFFFFF !important;
-
-    background-image: radial-gradient(
-        #D9DDE2 0.8px,
-        transparent 0.8px
-    ) !important;
-
-    background-size: 22px 22px !important;
-
-    color: #111111 !important;
-}
-
-/* 3. CONTENEURS ET PANNEAUX */
-main,
-section,
-article,
-.container,
-.conteneur,
-.panneau,
-.sidebar,
-header,
-footer {
-    color: #111111;
-}
-
-/* 4. SURFACES DES CARTES */
-.carte,
-.card,
-.carte-matiere,
-.bloc-contenu,
-.fiche-recto,
-.fiche-verso,
-.encadre {
-    background-color: #FFFFFF;
-    color: #111111;
-}
-
-/* 5. ÉCRITURES */
-h1, h2, h3, h4, h5, h6,
-p, span, label, li,
-strong, b {
-    color: #111111;
-}
-
-/* 6. CHAMPS DE SAISIE */
-input,
-textarea,
-select {
-    background-color: #FFFFFF;
-    color: #111111;
-    border-color: #D1D5DB;
-}
-
-/* 7. BOUTONS */
-button {
-    color: #111111;
-}
-
-/* 8. BOUTON ENVOYER */
-#formulaire-saisie .bouton-envoyer {
-    background-color: #FFFFFF;
-    color: #111111;
-    border: 1px solid #D1D5DB;
-}
-
-/* 9. LIENS */
-a {
-    color: #111111;
-}
-
-/* 10. PETITS TEXTES SECONDAIRES */
-small,
-.text-muted,
-.texte-secondaire {
-    color: #666666;
-}
 .reponse-markdown h1 { font-size: 1.4em; margin: 0.6em 0 0.4em; }
 .reponse-markdown h2 { font-size: 1.2em; margin: 1em 0 0.4em; }
 .reponse-markdown h3 { font-size: 1.05em; margin: 0.8em 0 0.3em; }
@@ -2732,9 +2616,9 @@ small,
 
 .compte-onglets { display: flex; gap: 4px; background: rgba(0,0,0,0.06); padding: 4px; border-radius: 12px; margin: 12px 0; }
 .compte-onglet { flex: 1; border: 0; background: transparent; padding: 10px 12px; border-radius: 9px; font: inherit; color: inherit; opacity: 0.7; cursor: pointer; }
-.compte-onglet.actif { background: rgba(255,255,255,0.95); opacity: 1; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+.compte-onglet.actif { background: rgba(255,255,255,0.95); opacity: 1; font-weight: 600; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
 .compte-aide { margin: 0 0 10px; font-size: 0.9em; opacity: 0.75; }
-.compte-lien { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 0.9em; color: var(--accent); cursor: pointer; text-align: left; }
+.compte-lien { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 0.9em; color: var(--accent-texte); cursor: pointer; text-align: left; }
 .compte-afficher { display: flex; align-items: center; gap: 8px; font-size: 0.9em; margin: 6px 0; cursor: pointer; }
 
 
@@ -2745,6 +2629,3 @@ small,
 .bouton-google:hover { background: #f8f9fa; }
 .compte-separateur { display: flex; align-items: center; gap: 10px; margin: 14px 0; font-size: 0.85em; opacity: 0.6; }
 .compte-separateur::before, .compte-separateur::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: 0.3; }
-
-
-
